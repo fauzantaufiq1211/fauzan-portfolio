@@ -8,6 +8,7 @@ import {
 const galleries = new Map();
 let activeGalleryId = null;
 let activeSlideIndex = 0;
+let activeLightboxTrigger = null;
 
 const LEGAL_DOCUMENTS = {
   terms: {
@@ -21,20 +22,20 @@ const LEGAL_DOCUMENTS = {
         </section>
         <section class="legal-section">
           <h4>2. Intellectual Property Rights</h4>
-          <p>Unless credited to a specific client or public institution, Muhammad Fauzan Taufiq owns the intellectual property rights for the portfolio layout, source code, case study narratives, and original visual assets on this site. Client campaign visuals remain the property of their respective brand owners and are displayed strictly for professional portfolio demonstration.</p>
+          <p>Unless credited to a specific client or public institution, Muhammad Fauzan Taufiq owns the intellectual property rights for the portfolio layout, source code, project narratives, and original visual assets on this site. Client campaign visuals remain the property of their respective brand owners and are displayed strictly for professional portfolio demonstration.</p>
         </section>
         <section class="legal-section">
           <h4>3. Usage Restrictions</h4>
           <p>Visitors are not permitted to:</p>
           <ul>
-            <li>Republish, redistribute, or sell visual case study assets without prior written consent.</li>
+            <li>Republish, redistribute, or sell visual portfolio assets without prior written consent.</li>
             <li>Use automated scraping tools or attempt unauthorized access to the administrative backend.</li>
             <li>Misrepresent displayed client campaigns or visual identities as their own work.</li>
           </ul>
         </section>
         <section class="legal-section">
           <h4>4. Accuracy and External Links</h4>
-          <p>Case studies reflect real project deliverables and reported campaign outcomes at the time of publication. This website links to external platforms including LinkedIn, Behance, Instagram, and client websites, which operate under their own terms and privacy policies.</p>
+          <p>Featured projects reflect real deliverables and reported campaign outcomes at the time of publication. This website links to external platforms including LinkedIn, Behance, Instagram, and client websites, which operate under their own terms and privacy policies.</p>
         </section>
         <section class="legal-section">
           <h4>5. Limitation of Liability</h4>
@@ -114,11 +115,25 @@ function updateLightboxView() {
     const safeExternal = sanitizeUrl(current.externalUrl);
     if (safeExternal) {
       externalLinkEl.href = safeExternal;
-      externalLinkEl.textContent = current.actionLabel || "Open Live Post";
+      externalLinkEl.textContent = current.actionLabel || "View Project";
       externalLinkEl.hidden = false;
+      if (current.isDocument) {
+        externalLinkEl.setAttribute("data-lightbox-document", "true");
+      } else {
+        externalLinkEl.removeAttribute("data-lightbox-document");
+      }
     } else {
+      const hadFocus = document.activeElement === externalLinkEl;
       externalLinkEl.hidden = true;
       externalLinkEl.removeAttribute("href");
+      externalLinkEl.textContent = "";
+      externalLinkEl.removeAttribute("data-lightbox-document");
+      if (hadFocus) {
+        const fallbackFocus =
+          (nextBtn && !nextBtn.disabled && nextBtn) ||
+          document.querySelector("#lightbox-dialog [data-close-modal]");
+        fallbackFocus?.focus();
+      }
     }
   }
 
@@ -147,6 +162,7 @@ export function openLightbox(galleryId, index = 0, triggerEl = document.activeEl
 
   activeGalleryId = galleryId;
   activeSlideIndex = Math.max(0, Math.min(index, items.length - 1));
+  activeLightboxTrigger = triggerEl;
   updateLightboxView();
   openModalDialog(dialog, triggerEl);
 }
@@ -291,6 +307,41 @@ export function initModals() {
   const nextBtn = document.getElementById("lightbox-next");
   if (prevBtn) prevBtn.addEventListener("click", () => stepLightbox(-1));
   if (nextBtn) nextBtn.addEventListener("click", () => stepLightbox(1));
+
+  const externalLinkEl = document.getElementById("lightbox-external-link");
+  if (externalLinkEl && lightboxDialog) {
+    externalLinkEl.addEventListener("click", (event) => {
+      if (
+        externalLinkEl.getAttribute("data-lightbox-document") !== "true" ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey ||
+        event.button !== 0
+      ) {
+        return;
+      }
+
+      const items = galleries.get(activeGalleryId) || [];
+      const current = items[activeSlideIndex];
+      const safeDocUrl = sanitizeUrl(current?.externalUrl);
+      if (!safeDocUrl) return;
+
+      event.preventDefault();
+      const docTitle = current?.title || "Document Preview";
+      const restoreTarget = activeLightboxTrigger;
+      closeModalDialog(lightboxDialog);
+      if (lightboxDialog.open) {
+        lightboxDialog.addEventListener(
+          "close",
+          () => openDocumentModal(safeDocUrl, docTitle, restoreTarget),
+          { once: true },
+        );
+      } else {
+        openDocumentModal(safeDocUrl, docTitle, restoreTarget);
+      }
+    });
+  }
 
   document.addEventListener("keydown", (event) => {
     if (!lightboxDialog || !lightboxDialog.open) return;

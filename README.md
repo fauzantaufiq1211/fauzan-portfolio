@@ -1,6 +1,6 @@
 # Muhammad Fauzan Taufiq Portfolio
 
-Personal portfolio, campaign case study archive, and content management workspace for Muhammad Fauzan Taufiq.
+Personal portfolio, featured campaign archive, and content management workspace for Muhammad Fauzan Taufiq.
 
 Production URL: [https://fauzantaufiq.id](https://fauzantaufiq.id)
 
@@ -17,7 +17,7 @@ Production URL: [https://fauzantaufiq.id](https://fauzantaufiq.id)
 
 ## Project Structure
 
-- `index.html`: Public portfolio, spotlight case studies, client archive, experience/education index, and contact form.
+- `index.html`: Public portfolio, featured campaigns, client archive, experience/education index, and contact form.
 - `admin.html`: Password and Magic Link authenticated CMS workspace (`/admin` rewrites to `/admin.html` in `vercel.json`).
 - `api/analytics.js`: Authenticated `GET /api/analytics` endpoint verifying Supabase Bearer tokens against the admin email allowlist before querying Cloudflare, GA4, Search Console, and Vercel.
 - `images/`: Local brand monograms (`logo-original.svg`, `logo-white.svg`), compressed hero cutout portrait (`profile-fauzan-cutout.webp`), PWA icons, and self-hosted software icons (`images/icons/`).

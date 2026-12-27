@@ -6,6 +6,11 @@
   padding: 0;
 }
 
+/* Keep HTML hidden above author display rules such as .btn inline-flex. */
+[hidden] {
+  display: none !important;
+}
+
 /* Keep root font-size relative so user zoom and text resize scale to 200% without clipping. */
 html {
   font-size: 100%;

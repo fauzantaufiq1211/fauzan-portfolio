@@ -15,13 +15,13 @@ Before editing any file in this repository, read documents in this exact order:
 * `css/tokens.css`: Master CSS custom properties (single source of truth synced with `rules/DESIGN.md`).
 * `css/reset.css`: Base resets, reduced-motion defaults, font smoothing.
 * `css/layout.css`: Section grids, fixed-to-floating navbar, studio hero (with watermark + single info card), marquee strip, ledger rows, scrollbar rules.
-* `css/components.css`: Buttons, tags, modal dialogs (including Case Study detail modal), contact cards, circular social buttons, top reading progress bar.
+* `css/components.css`: Buttons, tags, modal dialogs (lightbox, document, and legal dialogs), contact cards, circular social buttons, top reading progress bar.
 * `css/admin.css`: Admin layout, forms, locked fields, combobox, rich editor toolbar.
 * `js/vendor/`: Locally bundled ES modules (`supabase-js.js`, `lenis.js`) built by `scripts/vendor.mjs` so CSP stays `script-src 'self'`.
 * `js/config/supabase-client.js`: Supabase client and table/bucket constants (`DB_TABLES.MESSAGES = "messages"`, `STORAGE_BUCKETS.PORTFOLIO_IMAGES = "portfolio-images"`).
 * `js/utils/dom.js`: `sanitizeRichText`, `formatRichTextHtml`, `sanitizeUrl`, `normalizeDashes`, safe DOM helpers.
 * `js/public/main.js`: `rAF`-throttled scroll listener, navbar transition, `IntersectionObserver` scroll-zone & progress bar, desktop-only Lenis init, modal init.
-* `js/public/render-portfolio.js`: Spotlight, metrics, archive, and Ref 02-inspired Case Study detail modal rendering (no added DB columns).
+* `js/public/render-portfolio.js`: Spotlight, metrics, client archive, and experimental archive rendering (no added DB columns).
 * `js/public/render-profile.js`: Competencies (`COMPETENCY_GROUP_HEADINGS`), experience, education.
 * `js/public/modal-lightbox.js`: Image lightbox, CV PDF preview modal (with persistent Safari fallback), legal dialogs.
 * `js/admin/admin-main.js`: Admin auth, CRUD schemas, `lockOnEdit` enforcement.
@@ -57,14 +57,14 @@ Before editing any file in this repository, read documents in this exact order:
 Run and record concrete evidence for every step:
 1. `npm run build` completes with zero errors; `dist/files/cv-fauzan-taufiq.pdf`, `dist/images/`, `dist/js/vendor/lenis.js`, and 27 city shards in `dist/data/cities/` exist.
 2. Serve `dist/` locally and verify zero console errors and zero CSP violations.
-3. Click through every interactive control (navbar links, mobile menu, See Resume PDF modal + Safari fallback link, legal modals, spotlight galleries, Case Study detail modal, archive carousels, contact form validation, marquee hover pause).
+3. Click through every interactive control (navbar links, mobile menu, See Resume PDF modal + Safari fallback link, legal modals, spotlight galleries, archive carousels, contact form validation, marquee hover pause).
 4. Inspect responsive layouts at `375px`, `768px`, `820px`, and `1440px` for zero horizontal overflow and `>= 44px` tap targets.
 5. Verify keyboard navigation (`Tab`, `Shift+Tab`, `Enter`, `Space`, `Escape`) and visible `:focus-visible` rings across light, dark, and terracotta sections.
 6. Verify scrollbar zone tokens, top reading progress bar, Lenis desktop behavior, and `prefers-reduced-motion: reduce`.
 7. Output the `antislop` Delivery Gate PASS/FAIL report backed by recorded observations (plus `de-ai-ify` copy check).
 
 ## Copywriting & Voice Check
-Before finalizing any public UI text or case study copy, apply `de-ai-ify` (global skill at `C:\Users\FT\.gemini\config\skills\de-ai-ify\SKILL.md`, target human-ness score `>= 8/10`, zero em dashes, zero buzzwords).
+Before finalizing any public UI text or project copy, apply `de-ai-ify` (global skill at `C:\Users\FT\.gemini\config\skills\de-ai-ify\SKILL.md`, target human-ness score `>= 8/10`, zero em dashes, zero buzzwords).
 
 ## antislop
 Mode 1 (DURING) is active per Q1. Before UI, copy, accessibility, mobile layout, or code comments work, apply the installed global skills:

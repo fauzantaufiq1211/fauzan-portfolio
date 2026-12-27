@@ -288,7 +288,7 @@ const FORM_SCHEMAS = {
       },
       {
         key: "description",
-        label: "Case Study Narrative",
+        label: "Project Narrative",
         type: "richtext",
         placeholder: "Describe the brief, deliverables, and measurable outcome...",
       },
@@ -356,7 +356,9 @@ const FORM_SCHEMAS = {
         key: "button_text",
         label: "Action Button Label",
         type: "text",
-        placeholder: "View Post",
+        placeholder:
+          "Optional (auto-detected from URL, e.g. View Post, View Project)",
+        hint: "Leave blank to auto-detect from the external URL. Hidden automatically for image-only artifacts.",
       },
       {
         key: "title",

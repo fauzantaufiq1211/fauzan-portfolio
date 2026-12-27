@@ -6,7 +6,7 @@
 * **Licensing:** Dual-Scope (`package.json`: `"private": true`, `"license": "SEE LICENSE IN LICENSE"`; source code under `AGPL-3.0-only` in `LICENSE-CODE`; personal content, branding, copy, and media `All Rights Reserved` in `LICENSE-CONTENT`)
 
 ## 1. Product Goal & Audience
-`fauzantaufiq.id` is a personal portfolio and case study showcase for Muhammad Fauzan Taufiq, a Digital Creative Specialist and Social Media Strategist. Revamp 2 elevates visual storytelling, scroll ergonomics, and case study depth without regressing the performance, low Supabase egress, or accessibility foundations built in Revamp 1.
+`fauzantaufiq.id` is a personal portfolio and project showcase for Muhammad Fauzan Taufiq, a Digital Creative Specialist and Social Media Strategist. Revamp 2 sharpens visual storytelling, scroll ergonomics, and portfolio presentation without regressing the performance, low Supabase egress, or accessibility foundations built in Revamp 1.
 
 Primary readers:
 * Hiring managers evaluating creative execution and analytical rigor.
@@ -35,7 +35,7 @@ Preserve the existing modular architecture:
    * *(b) Accepted:* Single compact floating info card in Hero (`Jakarta, Indonesia` / `Chemistry Indonesia`), positioned clear of the portrait cutout face and baseline.
    * *(c) Accepted:* Single typography marquee strip between the Hero Studio Band and Featured Campaign Spotlight, paused on hover/focus-within and static under `prefers-reduced-motion: reduce`.
    * *(d) Rejected:* 3-phase horizontal process timeline is excluded.
-5. **Case Study Detail View (Q8: No Added Columns):** Ref 02-inspired `<dialog>` detail view with a `#1d1d1f` metadata sidebar (`Client`, `Role`, `Deliverables`, `Scope`) and structured `Challenge`, `Solution`, and `Impact` sections rendered exclusively from existing `portfolio_sections` (`title`, `tagline`, `description`, `badge`, `metrics`) and `portfolio_items` (`works`) columns.
+5. **Portfolio Presentation & Lightbox (Q8: No Added Columns):** Featured campaigns and client archive sections render exclusively from existing `portfolio_sections` (`title`, `tagline`, `description`, `badge`, `metrics`) and `portfolio_items` (`works`) columns, opening deliverables directly in `#lightbox-dialog` or `#document-dialog`.
 6. **Employer Legal Name (Q4):** Standardize public/admin display labels and FigCraft copy on **`Chemistry Indonesia (PT Kemala Indonesia Tridaya)`** while keeping existing Supabase slug primary keys (`brandoctors`, `brandoctors-2`, `brandoctors-3`) intact.
 7. **Bundled `audit-003` Carry-Over Fixes (Q7: All Bundled):**
    * `rAF`-throttled scroll handler in `js/public/main.js` and reduced layout-property transitions / GPU layer hints on `.site-header` in `css/layout.css`.
@@ -70,7 +70,7 @@ Preserve the existing modular architecture:
 * **Q5 (Conditional Ref Elements):** `a` (hero watermark), `b` (1 compact floating info card), `c` (1 marquee strip). `d` excluded.
 * **Q6 (FigCraft MCP Sync):** `rules/DESIGN.md` + `css/tokens.css` as single source of truth; sync FigCraft MCP to match.
 * **Q7 (`audit-003` Carry-Over):** All open items bundled.
-* **Q8 (Case Study Data Source):** No added columns; render from existing `portfolio_sections` / `portfolio_items` fields.
+* **Q8 (Portfolio Data Source):** No added columns; render from existing `portfolio_sections` / `portfolio_items` fields.
 * **Q9 (CV PDF):** Leave `files/cv-fauzan-taufiq.pdf` untouched while fixing Safari fallback.
 
 ## 5. Content & Data Integrity Rules

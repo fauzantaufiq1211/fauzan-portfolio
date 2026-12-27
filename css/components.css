@@ -306,7 +306,7 @@ hr.hairline {
   flex-shrink: 0;
 }
 
-/* Case study containers and media frames use 12px controlled architectural rounding. */
+/* Project containers and media frames use 12px controlled architectural rounding. */
 .media-frame {
   position: relative;
   width: 100%;
@@ -891,167 +891,6 @@ hr.hairline {
   gap: var(--space-3);
 }
 
-/* Case study detail modal: dark #1d1d1f metadata sidebar paired with light #ffffff reading pane. */
-.modal-dialog--case-study {
-  width: min(94vw, 1080px);
-  max-width: 1080px;
-  max-height: 92vh;
-}
-
-.case-study-layout {
-  display: grid;
-  grid-template-columns: minmax(250px, 310px) minmax(0, 1fr);
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.case-study-sidebar {
-  background-color: var(--color-surface-dark);
-  color: var(--color-ink-on-dark);
-  padding: var(--space-6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-right: 1px solid var(--color-border-dark);
-  --surface-current: var(--color-surface-dark);
-  --surface-pill: rgba(245, 245, 247, 0.08);
-  --ink-current: var(--color-ink-on-dark);
-  --ink-secondary-current: var(--color-ink-on-dark-muted);
-  --ink-muted-current: var(--color-ink-on-dark-muted);
-  --border-current: var(--color-border-dark);
-}
-
-.case-study-meta-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.case-study-meta-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--color-border-dark);
-}
-
-.case-study-meta-item:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
-}
-
-.case-study-meta-label {
-  font-size: var(--text-caption);
-  font-weight: var(--weight-medium);
-  color: var(--color-ink-on-dark-muted);
-}
-
-.case-study-meta-value {
-  font-size: var(--text-body-sm);
-  font-weight: var(--weight-medium);
-  color: var(--color-ink-on-dark);
-}
-
-.case-study-main {
-  background-color: var(--color-surface-white);
-  color: var(--color-ink-primary);
-  padding: var(--space-6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-}
-
-.case-study-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding-bottom: var(--space-6);
-  border-bottom: 1px solid var(--color-border-hairline);
-}
-
-.case-study-section:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
-}
-
-.case-study-section-kicker {
-  font-size: var(--text-caption);
-  font-weight: var(--weight-semibold);
-  color: var(--color-accent-primary);
-}
-
-.case-study-metrics-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--space-4);
-}
-
-.case-study-metric-box {
-  padding: var(--space-4);
-  border-radius: var(--radius-card);
-  border: 1px solid var(--color-border-hairline);
-  background-color: var(--color-canvas-light);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.case-study-metric-val {
-  font-family: var(--font-display);
-  font-size: var(--text-heading-sm);
-  font-weight: var(--weight-semibold);
-  color: var(--color-ink-primary);
-}
-
-.case-study-deliverables-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: var(--space-3);
-}
-
-.case-study-thumb-btn {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  border: 1px solid var(--color-border-hairline);
-  background-color: var(--color-canvas-light);
-  cursor: zoom-in;
-}
-
-.case-study-thumb-btn img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-@media (max-width: 859px) {
-  .case-study-layout {
-    grid-template-columns: 1fr;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .case-study-sidebar {
-    border-right: none;
-    border-bottom: 1px solid var(--color-border-dark);
-    overflow-y: visible;
-  }
-
-  .case-study-main {
-    overflow-y: visible;
-  }
-}
-
 @media (max-width: 768px) {
   .modal-body--document object.document-embed,
   .modal-body--document iframe.document-embed {
@@ -1072,8 +911,7 @@ hr.hairline {
   background-color: var(--color-surface-white);
 }
 
-.modal-dialog--dark .modal-footer,
-.modal-footer--dark {
+.modal-dialog--dark .modal-footer {
   border-top-color: var(--color-border-dark);
   background-color: var(--color-surface-dark);
   color: var(--color-ink-on-dark);
@@ -1119,8 +957,7 @@ hr.hairline {
 .modal-dialog--dark .modal-header .btn-subtle,
 .modal-dialog--dark .modal-header .btn-secondary,
 .modal-dialog--dark .modal-footer .btn-subtle,
-.modal-dialog--dark .modal-footer .btn-secondary,
-.modal-footer--dark .lightbox-control-btn {
+.modal-dialog--dark .modal-footer .btn-secondary {
   background-color: #333333;
   color: #ffffff;
   border: 1px solid var(--color-border-control-dark-elevated);
@@ -1130,8 +967,7 @@ hr.hairline {
 .modal-dialog--dark .modal-header .btn-subtle:hover:not(:disabled),
 .modal-dialog--dark .modal-header .btn-secondary:hover:not(:disabled),
 .modal-dialog--dark .modal-footer .btn-subtle:hover:not(:disabled),
-.modal-dialog--dark .modal-footer .btn-secondary:hover:not(:disabled),
-.modal-footer--dark .lightbox-control-btn:hover:not(:disabled) {
+.modal-dialog--dark .modal-footer .btn-secondary:hover:not(:disabled) {
   background-color: #474747;
   border-color: var(--color-ink-on-dark);
   color: #ffffff;

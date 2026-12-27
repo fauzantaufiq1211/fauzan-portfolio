@@ -8,11 +8,11 @@ Global Antigravity skills live in `C:\Users\FT\.gemini\config\skills\<skill-name
 | :--- | :--- | :--- |
 | `antislop` (core) | `C:\Users\FT\.gemini\config\skills\antislop\SKILL.md` | Hard Gate filter (R-02, R-03, R-17, R-18, R-23..R-38), dials, and Delivery Gate report. |
 | `antislop-ui` | `C:\Users\FT\.gemini\config\skills\antislop-ui\SKILL.md` | Visual hierarchy, palette cap (`#b54f26` + neutrals), flat elevation, glass dose cap, motion purpose, scrollbar contrast. |
-| `antislop-copywriting` | `C:\Users\FT\.gemini\config\skills\antislop-copywriting\SKILL.md` | Zero em dashes, specific CTAs (`See Resume`, `Explore Selected Work`, `Read Case Study`), factual headlines. |
+| `antislop-copywriting` | `C:\Users\FT\.gemini\config\skills\antislop-copywriting\SKILL.md` | Zero em dashes, specific CTAs (`See Resume`, `View Projects`, `Inspect Campaign Gallery`), factual headlines. |
 | `antislop-human` | `C:\Users\FT\.gemini\config\skills\antislop-human\SKILL.md` | WCAG 2.x contrast verification, keyboard navigation (`Tab`, `Enter`, `Space`, `Escape`), visible `:focus-visible`, UI states. |
 | `antislop-layoutmobile` | `C:\Users\FT\.gemini\config\skills\antislop-layoutmobile\SKILL.md` | Zero horizontal overflow (`375px` to `1440px`), `>= 44px` tap targets, mobile hero ordering, portrait baseline. |
 | `antislop-code` | `C:\Users\FT\.gemini\config\skills\antislop-code\SKILL.md` | Remove generic AI comments, keep concise why-comments (CSP reasons, scroll throttling, Supabase locks). |
-| `de-ai-ify` | `C:\Users\FT\.gemini\config\skills\de-ai-ify\SKILL.md` | 47-pattern prose cleanup and human-ness score (`>= 8/10`) for hero lead, marquee labels, case study copy, and UI labels. |
+| `de-ai-ify` | `C:\Users\FT\.gemini\config\skills\de-ai-ify\SKILL.md` | 47-pattern prose cleanup and human-ness score (`>= 8/10`) for hero lead, marquee labels, project copy, and UI labels. |
 
 ## 3. Task-to-Skill Activation Matrix
 | Task in Revamp 2 | Load Before Executing | Mandatory Check Output |
@@ -20,7 +20,7 @@ Global Antigravity skills live in `C:\Users\FT\.gemini\config\skills\<skill-name
 | Reconciling FigCraft MCP Design System (Q6) | `antislop`, `antislop-ui`, `antislop-human` | Sync confirmation against `rules/DESIGN.md` & `css/tokens.css`, zero em dashes, contrast verified. |
 | Smooth scroll (Lenis), dynamic scrollbar & progress bar (Q2/Q3) | `antislop`, `antislop-ui`, `antislop-human`, `antislop-code` | `passive`/`rAF` check, `data-lenis-prevent`, `prefers-reduced-motion` check, dark hover thumb `#f29e7a` (`7.97:1`). |
 | Hero watermark, floating info card & marquee strip (Q5 a/b/c) | `antislop`, `antislop-ui`, `antislop-human`, `antislop-layoutmobile` | Contrast table on `#b54f26` & `#000000`, `375px`/`768px`/`820px`/`1440px` overflow & alignment confirmation. |
-| Case Study Detail modal & `de-ai-ify` pass (Q7/Q8) | `antislop`, `antislop-ui`, `antislop-copywriting`, `de-ai-ify` | Derived from live DB columns only (zero fabricated prose/metrics), `de-ai-ify` score + change log. |
+| Portfolio presentation & `de-ai-ify` pass (Q7/Q8) | `antislop`, `antislop-ui`, `antislop-copywriting`, `de-ai-ify` | Derived from live DB columns only (zero fabricated prose/metrics), `de-ai-ify` score + change log. |
 | Safari PDF fallback & `audit-003` cleanup (Q7/Q9) | `antislop`, `antislop-human`, `antislop-layoutmobile`, `antislop-code` | Persistent fallback bar outside `<object>`, `#858585` dark modal button border, zero inline styles, CV PDF untouched. |
 | Final Pre-Deploy Sign-Off | All 7 skills above | Full Delivery Gate PASS/FAIL report backed by `npm run build` and click-through logs. |
 
