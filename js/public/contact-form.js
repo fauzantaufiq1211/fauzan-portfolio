@@ -4,12 +4,78 @@ import { escapeHtml } from "../utils/dom.js";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SUBMISSION_COOLDOWN_MS = 60_000;
 const COOLDOWN_STORAGE_KEY = "contact-last-submitted-at";
+const DIAL_CODES_URL = "/data/dial-codes.json";
 const FIELD_LIMITS = Object.freeze({
   name: 100,
   email: 150,
-  phone: 25,
+  phone: 30,
   message: 2000,
 });
+
+const DEFAULT_COUNTRY = Object.freeze({
+  iso2: "ID",
+  name: "Indonesia",
+  dial: "+62",
+});
+
+// Fallback entries keep country selection usable if /data/dial-codes.json fails to load.
+const FALLBACK_COUNTRIES = Object.freeze([
+  { iso2: "AU", name: "Australia", dial: "+61" },
+  { iso2: "BR", name: "Brazil", dial: "+55" },
+  { iso2: "CA", name: "Canada", dial: "+1" },
+  { iso2: "CH", name: "Switzerland", dial: "+41" },
+  { iso2: "DE", name: "Germany", dial: "+49" },
+  { iso2: "FR", name: "France", dial: "+33" },
+  { iso2: "GB", name: "United Kingdom", dial: "+44" },
+  { iso2: "ID", name: "Indonesia", dial: "+62" },
+  { iso2: "IN", name: "India", dial: "+91" },
+  { iso2: "JP", name: "Japan", dial: "+81" },
+  { iso2: "KR", name: "South Korea", dial: "+82" },
+  { iso2: "MY", name: "Malaysia", dial: "+60" },
+  { iso2: "NL", name: "Netherlands", dial: "+31" },
+  { iso2: "NZ", name: "New Zealand", dial: "+64" },
+  { iso2: "PH", name: "Philippines", dial: "+63" },
+  { iso2: "SG", name: "Singapore", dial: "+65" },
+  { iso2: "TH", name: "Thailand", dial: "+66" },
+  { iso2: "AE", name: "United Arab Emirates", dial: "+971" },
+  { iso2: "US", name: "United States", dial: "+1" },
+  { iso2: "VN", name: "Vietnam", dial: "+84" },
+]);
+
+const SHARED_DIAL_PREFERRED_ISO2 = Object.freeze({
+  "+1": "US",
+  "+7": "RU",
+  "+44": "GB",
+  "+61": "AU",
+});
+
+const TRUNK_ZERO_ISO2 = new Set([
+  "AE", "AT", "AU", "BD", "BE", "BR", "CH", "DE", "EG", "FR",
+  "GB", "ID", "IE", "IN", "JP", "KE", "KR", "MY", "NG", "NL",
+  "NZ", "PH", "PK", "SA", "SE", "TH", "TR", "TW", "VN", "ZA",
+]);
+
+const ISO_SEARCH_ALIASES = Object.freeze({
+  uk: "gb",
+  usa: "us",
+  uae: "ae",
+});
+
+const CHECK_ICON = `
+  <span class="phone-country-check" aria-hidden="true">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 13l4 4L19 7" />
+    </svg>
+  </span>
+`;
+
+function foldSearchText(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
 
 function getRemainingCooldownSeconds() {
   try {
@@ -96,6 +162,404 @@ async function insertInquiryRecord(payload) {
   return primaryResult;
 }
 
+function initDialCodePicker(phoneInput) {
+  const container = phoneInput?.closest(".phone-field-container");
+  const triggerBtn = document.getElementById("contact-phone-country-btn");
+  const popover = document.getElementById("contact-phone-country-popover");
+  const searchInput = document.getElementById("contact-phone-country-search");
+  const listEl = document.getElementById("contact-phone-country-list");
+  const triggerIso = triggerBtn?.querySelector(".phone-country-iso");
+  const triggerDial = triggerBtn?.querySelector(".phone-country-dial");
+
+  if (!container || !triggerBtn || !popover || !searchInput || !listEl) {
+    return {
+      getSelectedCountry: () => DEFAULT_COUNTRY,
+      reset: () => {},
+    };
+  }
+
+  let selectedCountry = { ...DEFAULT_COUNTRY };
+  let countries = [];
+  let filteredCountries = [];
+  let activeIndex = -1;
+  let loadState = "idle"; // idle | loading | loaded | error
+  let loadPromise = null;
+  let isOpen = false;
+
+  function applySelectedCountry(country) {
+    if (!country) return;
+    selectedCountry = {
+      iso2: country.iso2,
+      name: country.name,
+      dial: country.dial,
+    };
+    if (triggerIso) triggerIso.textContent = selectedCountry.iso2;
+    if (triggerDial) triggerDial.textContent = selectedCountry.dial;
+    triggerBtn.setAttribute(
+      "aria-label",
+      `Country calling code: ${selectedCountry.name} ${selectedCountry.dial}`,
+    );
+  }
+
+  function buildSearchIndex(list) {
+    return list.map((item) => ({
+      ...item,
+      foldedName: foldSearchText(item.name),
+      foldedIso: item.iso2.toLowerCase(),
+      dialDigits: item.dial.replace(/\D/g, ""),
+    }));
+  }
+
+  function loadCountries() {
+    if (loadPromise) return loadPromise;
+    loadState = "loading";
+    if (isOpen) renderList();
+
+    loadPromise = fetch(DIAL_CODES_URL, { credentials: "same-origin" })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        if (!Array.isArray(data) || data.length === 0) {
+          throw new Error("Empty country dataset");
+        }
+        countries = buildSearchIndex(data);
+        loadState = "loaded";
+        if (isOpen) filterAndRender(searchInput.value);
+        return countries;
+      })
+      .catch(() => {
+        countries = buildSearchIndex(FALLBACK_COUNTRIES);
+        loadState = "error";
+        if (isOpen) filterAndRender(searchInput.value);
+        return countries;
+      });
+
+    return loadPromise;
+  }
+
+  function getActivePool() {
+    return countries.length > 0
+      ? countries
+      : buildSearchIndex(FALLBACK_COUNTRIES);
+  }
+
+  function filterCountries(rawQuery) {
+    const pool = getActivePool();
+    const folded = foldSearchText(rawQuery);
+    if (!folded) return pool;
+
+    const aliasIso = ISO_SEARCH_ALIASES[folded] || "";
+    const digitsQuery = folded.replace(/[^\d]/g, "");
+    const startsWithPlus = folded.startsWith("+");
+
+    const scored = [];
+    for (const item of pool) {
+      let score = 99;
+      if (item.foldedIso === folded || (aliasIso && item.foldedIso === aliasIso)) {
+        score = 0;
+      } else if (
+        digitsQuery &&
+        (item.dial === `+${digitsQuery}` || item.dialDigits === digitsQuery)
+      ) {
+        score = 1;
+      } else if (item.foldedName.startsWith(folded)) {
+        score = 2;
+      } else if (digitsQuery && item.dialDigits.startsWith(digitsQuery)) {
+        score = 3;
+      } else if (!startsWithPlus && item.foldedName.includes(folded)) {
+        score = 4;
+      }
+
+      if (score < 99) scored.push({ item, score });
+    }
+
+    scored.sort(
+      (a, b) => a.score - b.score || a.item.name.localeCompare(b.item.name),
+    );
+    return scored.map((entry) => entry.item);
+  }
+
+  function syncActiveOption() {
+    const optionEls = listEl.querySelectorAll(".phone-country-option");
+    optionEls.forEach((el, idx) => {
+      const isCurrent = idx === activeIndex;
+      el.classList.toggle("is-active", isCurrent);
+      if (isCurrent) {
+        searchInput.setAttribute("aria-activedescendant", el.id);
+        el.scrollIntoView({ block: "nearest" });
+      }
+    });
+    if (activeIndex < 0 || activeIndex >= optionEls.length) {
+      searchInput.removeAttribute("aria-activedescendant");
+    }
+  }
+
+  function renderList() {
+    if (loadState === "loading") {
+      listEl.innerHTML = `<li class="phone-country-state" role="status">Loading countries...</li>`;
+      searchInput.removeAttribute("aria-activedescendant");
+      return;
+    }
+
+    const noticeHtml =
+      loadState === "error"
+        ? `<li class="phone-country-state phone-country-state--notice" role="status">Showing common country codes. Full list unavailable right now.</li>`
+        : "";
+
+    if (filteredCountries.length === 0) {
+      listEl.innerHTML = `${noticeHtml}<li class="phone-country-state" role="status">No matching country found.</li>`;
+      activeIndex = -1;
+      searchInput.removeAttribute("aria-activedescendant");
+      return;
+    }
+
+    const itemsHtml = filteredCountries
+      .map((item, idx) => {
+        const isSelected = item.iso2 === selectedCountry.iso2;
+        const isActive = idx === activeIndex;
+        const optionId = `phone-country-opt-${item.iso2}`;
+        return `
+          <li
+            id="${optionId}"
+            role="option"
+            class="phone-country-option${isActive ? " is-active" : ""}"
+            data-iso2="${escapeHtml(item.iso2)}"
+            aria-selected="${isSelected ? "true" : "false"}"
+          >
+            <span class="phone-country-option-main">
+              <span class="phone-country-option-iso">${escapeHtml(item.iso2)}</span>
+              <span class="phone-country-option-name">${escapeHtml(item.name)}</span>
+            </span>
+            <span class="phone-country-option-right">
+              <span class="phone-country-option-dial">${escapeHtml(item.dial)}</span>
+              ${isSelected ? CHECK_ICON : ""}
+            </span>
+          </li>
+        `;
+      })
+      .join("");
+
+    listEl.innerHTML = noticeHtml + itemsHtml;
+    syncActiveOption();
+  }
+
+  function filterAndRender(query) {
+    filteredCountries = filterCountries(query);
+    if (filteredCountries.length === 0) {
+      activeIndex = -1;
+    } else if (!query.trim()) {
+      const selectedIdx = filteredCountries.findIndex(
+        (c) => c.iso2 === selectedCountry.iso2,
+      );
+      activeIndex = selectedIdx >= 0 ? selectedIdx : 0;
+    } else {
+      activeIndex = 0;
+    }
+    renderList();
+  }
+
+  function positionPopover() {
+    const rect = container.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    popover.classList.toggle(
+      "phone-country-popover--above",
+      spaceBelow < 290 && spaceAbove > spaceBelow,
+    );
+  }
+
+  function openPopover() {
+    if (isOpen) return;
+    isOpen = true;
+    popover.hidden = false;
+    triggerBtn.setAttribute("aria-expanded", "true");
+    positionPopover();
+    searchInput.value = "";
+
+    if (loadState === "idle") {
+      loadCountries();
+    } else {
+      filterAndRender("");
+    }
+
+    window.requestAnimationFrame(() => {
+      searchInput.focus({ preventScroll: true });
+      searchInput.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  function closePopover({ returnFocusTo = null } = {}) {
+    if (!isOpen) return;
+    isOpen = false;
+    popover.hidden = true;
+    triggerBtn.setAttribute("aria-expanded", "false");
+    searchInput.removeAttribute("aria-activedescendant");
+    if (returnFocusTo) {
+      returnFocusTo.focus({ preventScroll: true });
+    }
+  }
+
+  function selectOptionByIso2(iso2) {
+    const match = getActivePool().find((item) => item.iso2 === iso2);
+    if (!match) return;
+    applySelectedCountry(match);
+    closePopover({ returnFocusTo: phoneInput });
+  }
+
+  // Detect pasted full international numbers like "+44 7700 900077" using longest dial-code prefix.
+  function detectInternationalPaste(rawValue) {
+    const trimmed = String(rawValue || "").trim();
+    if (!trimmed.startsWith("+")) return false;
+
+    const allDigits = trimmed.replace(/\D/g, "");
+    if (allDigits.length < 2) return false;
+
+    const pool = getActivePool();
+    const sortedByDialLen = [...pool].sort(
+      (a, b) => b.dialDigits.length - a.dialDigits.length,
+    );
+
+    const matchedDial = sortedByDialLen.find((item) =>
+      allDigits.startsWith(item.dialDigits),
+    );
+    if (!matchedDial) return false;
+
+    const preferredIso = SHARED_DIAL_PREFERRED_ISO2[matchedDial.dial];
+    const resolved =
+      (preferredIso && pool.find((item) => item.iso2 === preferredIso)) ||
+      matchedDial;
+
+    const remainingRaw = trimmed
+      .replace(/^\+/, "")
+      .replace(new RegExp(`^${resolved.dialDigits}[\\s-]*`), "")
+      .replace(/[^0-9\s()-]/g, "")
+      .trim();
+
+    applySelectedCountry(resolved);
+    phoneInput.value = remainingRaw;
+    return true;
+  }
+
+  applySelectedCountry(DEFAULT_COUNTRY);
+
+  triggerBtn.addEventListener("click", () => {
+    if (isOpen) closePopover();
+    else openPopover();
+  });
+
+  triggerBtn.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      openPopover();
+    } else if (event.key === "Escape" && isOpen) {
+      event.preventDefault();
+      closePopover({ returnFocusTo: triggerBtn });
+    }
+  });
+
+  searchInput.addEventListener("input", () => {
+    filterAndRender(searchInput.value);
+  });
+
+  searchInput.addEventListener("focus", () => {
+    searchInput.scrollIntoView({ block: "nearest" });
+  });
+
+  searchInput.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      if (!filteredCountries.length) return;
+      activeIndex = (activeIndex + 1) % filteredCountries.length;
+      syncActiveOption();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!filteredCountries.length) return;
+      activeIndex =
+        activeIndex <= 0 ? filteredCountries.length - 1 : activeIndex - 1;
+      syncActiveOption();
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      const target = filteredCountries[activeIndex];
+      if (target) selectOptionByIso2(target.iso2);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      closePopover({ returnFocusTo: triggerBtn });
+    } else if (event.key === "Tab") {
+      closePopover();
+    }
+  });
+
+  listEl.addEventListener("click", (event) => {
+    const option = event.target.closest(".phone-country-option");
+    if (!option) return;
+    selectOptionByIso2(option.dataset.iso2);
+  });
+
+  document.addEventListener("pointerdown", (event) => {
+    if (!isOpen) return;
+    if (!container.contains(event.target)) {
+      closePopover();
+    }
+  });
+
+  phoneInput.addEventListener("focus", () => {
+    loadCountries();
+    phoneInput.scrollIntoView({ block: "nearest" });
+  });
+
+  phoneInput.addEventListener("paste", () => {
+    loadCountries();
+    window.requestAnimationFrame(() => {
+      const val = phoneInput.value;
+      if (val.trim().startsWith("+")) {
+        if (!detectInternationalPaste(val) && loadState === "loading") {
+          loadCountries().then(() => {
+            if (phoneInput.value.trim().startsWith("+")) {
+              detectInternationalPaste(phoneInput.value);
+            }
+          });
+        }
+      }
+    });
+  });
+
+  phoneInput.addEventListener("input", () => {
+    const raw = phoneInput.value;
+    if (raw.trim().startsWith("+")) {
+      const sanitizedIntl = `+${raw.slice(1).replace(/[^0-9\s()-]/g, "")}`;
+      phoneInput.value = sanitizedIntl;
+      if (sanitizedIntl.replace(/\D/g, "").length >= 4) {
+        detectInternationalPaste(sanitizedIntl);
+      }
+      return;
+    }
+    phoneInput.value = raw.replace(/[^0-9\s()-]/g, "");
+  });
+
+  return {
+    getSelectedCountry: () => selectedCountry,
+    reset: () => {
+      closePopover();
+      applySelectedCountry(DEFAULT_COUNTRY);
+    },
+  };
+}
+
+function buildNormalizedE164Phone(country, rawLocal) {
+  let local = String(rawLocal || "")
+    .replace(/[^0-9\s()-]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (TRUNK_ZERO_ISO2.has(country.iso2) && /^0\d/.test(local)) {
+    local = local.slice(1).trim();
+  }
+
+  return local ? `${country.dial} ${local}` : "";
+}
+
 export function initContactForm() {
   const form = document.getElementById("contact-form");
   if (!form) return;
@@ -113,26 +577,11 @@ export function initContactForm() {
   const phoneError = document.getElementById("contact-phone-error");
   const messageError = document.getElementById("contact-message-error");
 
-  if (phoneInput) {
-    phoneInput.addEventListener("focus", () => {
-      if (!phoneInput.value.trim()) {
-        phoneInput.value = "+62 ";
-      }
-    });
+  const dialPicker = initDialCodePicker(phoneInput);
 
-    phoneInput.addEventListener("blur", () => {
-      if (phoneInput.value.trim() === "+62") {
-        phoneInput.value = "";
-      }
-    });
-
-    phoneInput.addEventListener("input", () => {
-      const cleaned = phoneInput.value.replace(/[^0-9+\s-]/g, "");
-      phoneInput.value = cleaned.startsWith("+")
-        ? `+${cleaned.slice(1).replace(/\+/g, "")}`
-        : `+${cleaned.replace(/\+/g, "")}`;
-    });
-  }
+  form.addEventListener("reset", () => {
+    dialPicker.reset();
+  });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -156,9 +605,11 @@ export function initContactForm() {
 
     const name = (nameInput?.value || "").trim();
     const email = (emailInput?.value || "").trim();
-    const phone = (phoneInput?.value || "").trim();
+    const selectedCountry = dialPicker.getSelectedCountry();
+    const localPhone = (phoneInput?.value || "").trim();
+    const combinedPhone = buildNormalizedE164Phone(selectedCountry, localPhone);
+    const phoneDigits = combinedPhone.replace(/\D/g, "");
     const message = (messageInput?.value || "").trim();
-    const phoneDigits = phone.replace(/\D/g, "");
 
     let hasValidationError = false;
 
@@ -188,13 +639,18 @@ export function initContactForm() {
       setFieldInvalid(emailInput, emailError, "");
     }
 
-    if (phoneDigits.length < 10 || phone.length > FIELD_LIMITS.phone) {
+    if (
+      !localPhone ||
+      phoneDigits.length < 7 ||
+      phoneDigits.length > 15 ||
+      combinedPhone.length > FIELD_LIMITS.phone
+    ) {
       setFieldInvalid(
         phoneInput,
         phoneError,
-        phone.length > FIELD_LIMITS.phone
-          ? `Phone number must be ${FIELD_LIMITS.phone} characters or fewer.`
-          : "Enter a phone or WhatsApp number with country code (at least 10 digits).",
+        combinedPhone.length > FIELD_LIMITS.phone || phoneDigits.length > 15
+          ? "Enter a valid international phone number (7 to 15 digits total)."
+          : "Enter a valid phone or WhatsApp number (7 to 15 digits with country code).",
       );
       hasValidationError = true;
     } else {
@@ -224,7 +680,9 @@ export function initContactForm() {
       return;
     }
 
-    const originalLabel = submitBtn ? submitBtn.textContent : "Send Project Inquiry";
+    const originalLabel = submitBtn
+      ? submitBtn.textContent
+      : "Send Project Inquiry";
     if (submitBtn) {
       submitBtn.disabled = true;
       submitBtn.setAttribute("aria-busy", "true");
@@ -235,7 +693,7 @@ export function initContactForm() {
       const { error } = await insertInquiryRecord({
         name: name.slice(0, FIELD_LIMITS.name),
         email: email.slice(0, FIELD_LIMITS.email),
-        phone: phone.slice(0, FIELD_LIMITS.phone),
+        phone: combinedPhone.slice(0, FIELD_LIMITS.phone),
         message: message.slice(0, FIELD_LIMITS.message),
       });
 

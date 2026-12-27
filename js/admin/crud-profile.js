@@ -309,7 +309,7 @@ export async function loadAdminCompetencies({
               <div class="admin-record-header">
                 ${
                   safeIcon
-                    ? `<div class="admin-thumb" style="width: 2.25rem; height: 2.25rem;"><img src="${escapeHtml(safeIcon)}" alt="" loading="lazy" decoding="async" /></div>`
+                    ? `<div class="admin-thumb admin-thumb--sm"><img src="${escapeHtml(safeIcon)}" alt="" loading="lazy" decoding="async" /></div>`
                     : ""
                 }
                 <h3 class="text-heading-sm">${escapeHtml(normalizeDashes(comp.name || ""))}</h3>

@@ -167,18 +167,49 @@ function toGoogleDrivePreviewUrl(url) {
   return url.replace(/\/view(?:\?[^#]*)?$/i, "/preview");
 }
 
-// Opens dialog before binding <object> data so WebKit PDFKit measures non-zero dimensions on Safari.
+function shouldUsePdfFallbackView() {
+  const inlinePdfUnsupported = window.navigator?.pdfViewerEnabled === false;
+  return (
+    isSafariOrWebKitBrowser() ||
+    window.innerWidth < 768 ||
+    inlinePdfUnsupported
+  );
+}
+
+function showDocumentFallbackState() {
+  const embedWrap = document.getElementById("document-embed-wrap");
+  const objectEl = document.getElementById("document-object");
+  const frame = document.getElementById("document-frame");
+  const fallbackCard = document.getElementById("document-fallback-card");
+  const inlineBar = document.getElementById("document-inline-bar");
+
+  if (embedWrap) embedWrap.hidden = true;
+  if (objectEl) {
+    objectEl.removeAttribute("data");
+    objectEl.removeAttribute("type");
+  }
+  if (frame) frame.src = "about:blank";
+  if (fallbackCard) fallbackCard.hidden = false;
+  if (inlineBar) inlineBar.hidden = true;
+}
+
+// Opens dialog before binding <object> data; uses a dedicated fallback view on Safari/iOS to avoid "No preview available".
 export function openDocumentModal(
   url,
   title = "Document Preview",
   triggerEl = document.activeElement,
 ) {
   const dialog = document.getElementById("document-dialog");
+  const embedWrap = document.getElementById("document-embed-wrap");
   const objectEl = document.getElementById("document-object");
   const frame = document.getElementById("document-frame");
   const titleEl = document.getElementById("document-title");
   const downloadLink = document.getElementById("document-download-link");
   const openLink = document.getElementById("document-open-link");
+  const fallbackCard = document.getElementById("document-fallback-card");
+  const fallbackOpen = document.getElementById("document-fallback-open");
+  const fallbackDownload = document.getElementById("document-fallback-download");
+  const inlineBar = document.getElementById("document-inline-bar");
 
   const safeUrl = sanitizeUrl(url);
   if (!dialog || !frame || !safeUrl) return;
@@ -186,6 +217,8 @@ export function openDocumentModal(
   if (titleEl) titleEl.textContent = title;
   if (downloadLink) downloadLink.href = safeUrl;
   if (openLink) openLink.href = safeUrl;
+  if (fallbackOpen) fallbackOpen.href = safeUrl;
+  if (fallbackDownload) fallbackDownload.href = safeUrl;
 
   openModalDialog(dialog, triggerEl);
   void dialog.offsetHeight;
@@ -203,6 +236,9 @@ export function openDocumentModal(
 
   if (isGoogleDriveHost) {
     const previewUrl = toGoogleDrivePreviewUrl(safeUrl);
+    if (embedWrap) embedWrap.hidden = false;
+    if (fallbackCard) fallbackCard.hidden = true;
+    if (inlineBar) inlineBar.hidden = false;
     if (objectEl) {
       objectEl.removeAttribute("data");
       objectEl.removeAttribute("type");
@@ -211,11 +247,18 @@ export function openDocumentModal(
     return;
   }
 
+  if (shouldUsePdfFallbackView()) {
+    showDocumentFallbackState();
+    return;
+  }
+
   const isSameOrigin =
     safeUrl.startsWith("/") || safeUrl.startsWith(window.location.origin);
-  const usePlainPdfUrl = isSafariOrWebKitBrowser() || window.innerWidth < 768;
-  const viewerUrl =
-    !usePlainPdfUrl && isSameOrigin ? `${safeUrl}#view=FitH` : safeUrl;
+  const viewerUrl = isSameOrigin ? `${safeUrl}#view=FitH` : safeUrl;
+
+  if (embedWrap) embedWrap.hidden = false;
+  if (fallbackCard) fallbackCard.hidden = true;
+  if (inlineBar) inlineBar.hidden = false;
 
   frame.src = viewerUrl;
   if (objectEl) {
@@ -291,11 +334,21 @@ export function initModals() {
   });
 
   if (documentDialog) {
+    const objectEl = document.getElementById("document-object");
+    objectEl?.addEventListener("error", () => {
+      if (documentDialog.open) showDocumentFallbackState();
+    });
+
     documentDialog.addEventListener("close", () => {
-      const objectEl = document.getElementById("document-object");
+      const embedWrap = document.getElementById("document-embed-wrap");
       const frame = document.getElementById("document-frame");
+      const fallbackCard = document.getElementById("document-fallback-card");
+      const inlineBar = document.getElementById("document-inline-bar");
       if (objectEl) objectEl.removeAttribute("data");
       if (frame) frame.src = "about:blank";
+      if (embedWrap) embedWrap.hidden = false;
+      if (fallbackCard) fallbackCard.hidden = true;
+      if (inlineBar) inlineBar.hidden = false;
     });
   }
 }

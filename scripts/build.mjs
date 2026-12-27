@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { minify as minifyHtml } from "html-minifier-terser";
 import { transform as esbuildTransform } from "esbuild";
 import { buildCities } from "./build-cities.mjs";
+import { buildDialCodes } from "./build-dial-codes.mjs";
 import { buildVendor } from "./vendor.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -160,6 +161,10 @@ async function build() {
     buildCities([
       path.join(rootDir, "data", "cities"),
       path.join(distDir, "data", "cities"),
+    ]),
+    buildDialCodes([
+      path.join(rootDir, "data", "dial-codes.json"),
+      path.join(distDir, "data", "dial-codes.json"),
     ]),
   ]);
 

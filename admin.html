@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Admin Workspace | Muhammad Fauzan Taufiq Portfolio</title>
+    <title>Admin Workspace | Fauzan Taufiq's Portfolio</title>
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#1d1d1f" />
 
@@ -31,7 +31,7 @@
       crossorigin
     />
     <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Public+Sans:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
 
@@ -183,7 +183,6 @@
               class="admin-account-menu"
               data-open="false"
             >
-              <span id="admin-user-email" class="admin-user-pill"></span>
               <a
                 href="/"
                 target="_blank"
@@ -194,7 +193,7 @@
               </a>
               <button
                 type="button"
-                class="btn btn-secondary btn-compact"
+                class="btn btn-admin-signout btn-compact"
                 data-admin-logout
               >
                 Sign Out
@@ -561,6 +560,7 @@
     <dialog
       id="crud-dialog"
       class="modal-dialog"
+      data-lenis-prevent
       aria-labelledby="crud-dialog-title"
     >
       <div class="modal-header">
@@ -582,6 +582,7 @@
     <dialog
       id="confirm-dialog"
       class="modal-dialog modal-dialog--compact"
+      data-lenis-prevent
       aria-labelledby="confirm-dialog-title"
     >
       <div class="modal-header">

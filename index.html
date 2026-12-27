@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-scroll-zone="hero">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>
-      Muhammad Fauzan Taufiq | Digital Creative Specialist &amp; Social Media
+      Fauzan Taufiq's Portfolio | Digital Creative Specialist & Social Media
       Strategist
     </title>
     <meta
       name="description"
-      content="Portfolio and case studies of Muhammad Fauzan Taufiq, a Digital Creative Specialist and Social Media Strategist in Jakarta designing public health campaigns, festival identities, and editorial visual systems."
+      content="Portfolio of Muhammad Fauzan Taufiq, a Digital Creative Specialist and Social Media Strategist in Jakarta designing social campaigns and event graphics for government public programs and commercial brands."
     />
 
     <link
@@ -34,7 +34,7 @@
       crossorigin
     />
     <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Public+Sans:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
 
@@ -52,101 +52,77 @@
 
   <body>
     <a href="#main-content" class="skip-link">Skip to main content</a>
+    <div class="reading-progress" aria-hidden="true"></div>
 
     <header class="site-header">
-      <nav class="container site-nav" aria-label="Primary navigation">
-        <a
-          href="#about"
-          class="brand-monogram"
-          aria-label="Muhammad Fauzan Taufiq home"
-        >
-          <img
-            src="/images/logo-white.svg"
-            alt="FT Monogram"
-            class="brand-logo brand-logo--hero"
-            width="36"
-            height="36"
-          />
-          <img
-            src="/images/logo-original.svg"
-            alt=""
-            aria-hidden="true"
-            class="brand-logo brand-logo--scrolled"
-            width="36"
-            height="36"
-          />
-        </a>
-
-        <button
-          type="button"
-          id="nav-toggle"
-          class="nav-toggle"
-          aria-expanded="false"
-          aria-controls="nav-menu"
-        >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
+      <div class="site-header-bar">
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a
+            href="#about"
+            class="brand-monogram"
+            aria-label="Fauzan Taufiq home"
           >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M4 7h16M4 12h16M4 17h16"
+            <img
+              src="/images/logo-white.svg"
+              alt="FT Monogram"
+              class="brand-logo brand-logo--hero"
+              width="36"
+              height="36"
             />
-          </svg>
-          <span>Menu</span>
-        </button>
+            <img
+              src="/images/logo-original.svg"
+              alt=""
+              aria-hidden="true"
+              class="brand-logo brand-logo--scrolled"
+              width="36"
+              height="36"
+            />
+          </a>
 
-        <div id="nav-menu" class="nav-menu" data-open="false">
-          <ul class="nav-links">
-            <li>
+          <div class="nav-menu">
+            <div class="nav-links">
+              <span class="nav-indicator" aria-hidden="true"></span>
               <a href="#about" class="nav-link is-active" aria-current="true"
                 >About</a
               >
-            </li>
-            <li><a href="#work" class="nav-link">Work</a></li>
-            <li><a href="#experience" class="nav-link">Experience</a></li>
-            <li><a href="#contact" class="nav-link">Contact</a></li>
-          </ul>
-          <button
-            type="button"
-            class="btn btn-primary nav-cta"
-            data-open-resume
-          >
-            See Resume
-          </button>
-        </div>
-      </nav>
+              <a href="#work" class="nav-link">Work</a>
+              <a href="#experience" class="nav-link">Experience</a>
+              <a href="#contact" class="nav-link">Contact</a>
+            </div>
+            <button
+              type="button"
+              class="btn btn-primary nav-cta"
+              data-open-resume
+            >
+              See Resume
+            </button>
+          </div>
+        </nav>
+      </div>
     </header>
 
     <main id="main-content">
       <section
         id="about"
         class="section hero-section hero-section--studio"
+        data-scroll-zone="hero"
         aria-labelledby="hero-heading"
       >
         <div class="container hero-grid">
           <div class="hero-copy">
-            <p class="hero-role">
-              Digital Creative Specialist &amp; Social Media Strategist
-            </p>
             <div class="hero-main-copy">
               <h1 id="hero-heading" class="text-display hero-heading">
                 Turning complex brand briefs into clear visual systems.
               </h1>
               <p class="text-body hero-lead">
-                I'm <strong>Muhammad Fauzan Taufiq</strong>. With a background in
-                Information Systems and Digital Business Management, I design
-                social media campaigns and on-site event graphics for public
-                institutions and commercial brands.
+                I'm <strong>Muhammad Fauzan Taufiq</strong>. Trained in
+                Information Systems and Digital Business Management, I plan and
+                design social campaigns, digital publications, and on-site venue
+                graphics for national government public programs alongside
+                commercial brands in Indonesia.
               </p>
               <div class="hero-actions">
-                <a href="#work" class="btn btn-primary">Explore Selected Work</a>
+                <a href="#work" class="btn btn-primary">View Projects</a>
                 <a href="#contact" class="btn btn-secondary">Start a Project</a>
               </div>
             </div>
@@ -172,20 +148,297 @@
         </div>
       </section>
 
+      <div
+        class="discipline-marquee"
+        data-scroll-zone="dark"
+        aria-label="Core creative disciplines"
+      >
+        <div class="marquee-stage">
+          <div class="marquee-back-ribbon" aria-hidden="true"></div>
+          <div class="marquee-front-bar">
+            <div class="marquee-viewport">
+              <ul class="marquee-group">
+                <li class="marquee-item">
+                  <span>Digital Creative Specialist</span>
+                  <svg
+                    class="marquee-sep"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2.5V21.5M2.5 12H21.5M5.28 5.28L18.72 18.72M18.72 5.28L5.28 18.72"
+                    />
+                  </svg>
+                </li>
+                <li class="marquee-item">
+                  <span>Social Media Strategist</span>
+                  <svg
+                    class="marquee-sep"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2.5V21.5M2.5 12H21.5M5.28 5.28L18.72 18.72M18.72 5.28L5.28 18.72"
+                    />
+                  </svg>
+                </li>
+                <li class="marquee-item marquee-item--repeat" aria-hidden="true">
+                  <span>Digital Creative Specialist</span>
+                  <svg
+                    class="marquee-sep"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2.5V21.5M2.5 12H21.5M5.28 5.28L18.72 18.72M18.72 5.28L5.28 18.72"
+                    />
+                  </svg>
+                </li>
+                <li class="marquee-item marquee-item--repeat" aria-hidden="true">
+                  <span>Social Media Strategist</span>
+                  <svg
+                    class="marquee-sep"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2.5V21.5M2.5 12H21.5M5.28 5.28L18.72 18.72M18.72 5.28L5.28 18.72"
+                    />
+                  </svg>
+                </li>
+                <li class="marquee-item marquee-item--repeat" aria-hidden="true">
+                  <span>Digital Creative Specialist</span>
+                  <svg
+                    class="marquee-sep"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2.5V21.5M2.5 12H21.5M5.28 5.28L18.72 18.72M18.72 5.28L5.28 18.72"
+                    />
+                  </svg>
+                </li>
+                <li class="marquee-item marquee-item--repeat" aria-hidden="true">
+                  <span>Social Media Strategist</span>
+                  <svg
+                    class="marquee-sep"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2.5V21.5M2.5 12H21.5M5.28 5.28L18.72 18.72M18.72 5.28L5.28 18.72"
+                    />
+                  </svg>
+                </li>
+                <li class="marquee-item marquee-item--repeat" aria-hidden="true">
+                  <span>Digital Creative Specialist</span>
+                  <svg
+                    class="marquee-sep"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2.5V21.5M2.5 12H21.5M5.28 5.28L18.72 18.72M18.72 5.28L5.28 18.72"
+                    />
+                  </svg>
+                </li>
+                <li class="marquee-item marquee-item--repeat" aria-hidden="true">
+                  <span>Social Media Strategist</span>
+                  <svg
+                    class="marquee-sep"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2.5V21.5M2.5 12H21.5M5.28 5.28L18.72 18.72M18.72 5.28L5.28 18.72"
+                    />
+                  </svg>
+                </li>
+              </ul>
+              <ul class="marquee-group" aria-hidden="true">
+                <li class="marquee-item">
+                  <span>Digital Creative Specialist</span>
+                  <svg
+                    class="marquee-sep"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2.5V21.5M2.5 12H21.5M5.28 5.28L18.72 18.72M18.72 5.28L5.28 18.72"
+                    />
+                  </svg>
+                </li>
+                <li class="marquee-item">
+                  <span>Social Media Strategist</span>
+                  <svg
+                    class="marquee-sep"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2.5V21.5M2.5 12H21.5M5.28 5.28L18.72 18.72M18.72 5.28L5.28 18.72"
+                    />
+                  </svg>
+                </li>
+                <li class="marquee-item">
+                  <span>Digital Creative Specialist</span>
+                  <svg
+                    class="marquee-sep"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2.5V21.5M2.5 12H21.5M5.28 5.28L18.72 18.72M18.72 5.28L5.28 18.72"
+                    />
+                  </svg>
+                </li>
+                <li class="marquee-item">
+                  <span>Social Media Strategist</span>
+                  <svg
+                    class="marquee-sep"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2.5V21.5M2.5 12H21.5M5.28 5.28L18.72 18.72M18.72 5.28L5.28 18.72"
+                    />
+                  </svg>
+                </li>
+                <li class="marquee-item">
+                  <span>Digital Creative Specialist</span>
+                  <svg
+                    class="marquee-sep"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2.5V21.5M2.5 12H21.5M5.28 5.28L18.72 18.72M18.72 5.28L5.28 18.72"
+                    />
+                  </svg>
+                </li>
+                <li class="marquee-item">
+                  <span>Social Media Strategist</span>
+                  <svg
+                    class="marquee-sep"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2.5V21.5M2.5 12H21.5M5.28 5.28L18.72 18.72M18.72 5.28L5.28 18.72"
+                    />
+                  </svg>
+                </li>
+                <li class="marquee-item">
+                  <span>Digital Creative Specialist</span>
+                  <svg
+                    class="marquee-sep"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2.5V21.5M2.5 12H21.5M5.28 5.28L18.72 18.72M18.72 5.28L5.28 18.72"
+                    />
+                  </svg>
+                </li>
+                <li class="marquee-item">
+                  <span>Social Media Strategist</span>
+                  <svg
+                    class="marquee-sep"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2.5V21.5M2.5 12H21.5M5.28 5.28L18.72 18.72M18.72 5.28L5.28 18.72"
+                    />
+                  </svg>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <section
         id="work"
         class="section section-dark"
+        data-scroll-zone="dark"
         aria-labelledby="spotlight-heading"
       >
-        <div class="container">
+        <div class="container--wide">
           <header class="spotlight-header reveal">
-            <p class="text-caption">Flagship Impact Case Studies</p>
+            <p class="text-caption">Selected Campaign Case Studies</p>
             <h2 id="spotlight-heading" class="text-heading">
               Featured Campaign Spotlight
             </h2>
             <p class="text-body text-secondary">
-              Campaign graphics and event identities built for social channels
-              and physical venues.
+              Social media campaigns, web banners, stage backdrops, and venue
+              wayfinding produced for national government programs, pairing
+              consistent visual systems across digital channels and live public
+              events.
             </p>
           </header>
 
@@ -200,6 +453,7 @@
       <section
         id="archive"
         class="section section-white section-border-top section-border-bottom"
+        data-scroll-zone="light"
         aria-labelledby="archive-heading"
       >
         <div class="container">
@@ -220,11 +474,16 @@
             aria-live="polite"
           ></div>
         </div>
+
+        <div class="container--wide archive-experimental-wrap">
+          <div id="archive-experimental-container" aria-live="polite"></div>
+        </div>
       </section>
 
       <section
         id="experience"
         class="section section-light"
+        data-scroll-zone="light"
         aria-labelledby="experience-heading"
       >
         <div class="container editorial-index-grid">
@@ -235,9 +494,9 @@
                 Experience &amp; Education
               </h2>
               <p class="text-body-sm text-secondary index-sidebar-lead">
-                My background spans Information Systems and Digital Business
-                Management, so every visual system starts with clear structure
-                and business goals.
+                I studied Information Systems and Digital Business Management.
+                That training shapes how I map content hierarchy, production
+                specs, and campaign goals before opening a layout tool.
               </p>
             </div>
 
@@ -265,106 +524,121 @@
       <section
         id="contact"
         class="section section-black"
+        data-scroll-zone="dark"
         aria-labelledby="contact-heading"
       >
         <div class="container">
           <div class="contact-grid">
             <div class="contact-prompt reveal">
-              <div>
-                <p class="text-caption">Direct Collaboration</p>
-                <h2 id="contact-heading" class="text-heading">
-                  Let's discuss your next campaign or visual project.
-                </h2>
-              </div>
-              <p class="text-body text-secondary contact-lead">
-                Open to full-time creative roles and freelance design work.
-                Reach out directly or send a brief below.
-              </p>
+              <h2 id="contact-heading" class="text-heading">
+                Let's discuss your next campaign, freelance project, or
+                full-time role. Reach out or send a brief.
+              </h2>
 
-              <div class="contact-channels">
-                <a
-                  href="mailto:contact@fauzantaufiq.id"
-                  class="contact-channel-card"
-                  aria-label="Send email to contact@fauzantaufiq.id"
-                >
-                  <div class="contact-channel-meta">
-                    <span class="text-caption">Email Direct</span>
-                    <span class="text-body-sm">contact@fauzantaufiq.id</span>
-                  </div>
-                </a>
-
+              <div class="contact-direct-stack">
                 <a
                   href="https://wa.me/6285156055303"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="contact-channel-card"
-                  aria-label="Open WhatsApp chat with +62 851 5605 5303"
+                  class="contact-phone-link"
+                  aria-label="Chat on WhatsApp at +62 851 5605 5303"
                 >
-                  <div class="contact-channel-meta">
-                    <span class="text-caption">WhatsApp Direct</span>
-                    <span class="text-body-sm">+62 851 5605 5303</span>
-                  </div>
+                  +62 851 5605 5303
+                </a>
+                <a
+                  href="mailto:contact@fauzantaufiq.id"
+                  class="contact-email-link"
+                  aria-label="Send email to contact@fauzantaufiq.id"
+                >
+                  contact@fauzantaufiq.id
                 </a>
               </div>
 
-              <div>
-                <p class="text-caption contact-profiles-label">
-                  Design &amp; Professional Profiles
-                </p>
-                <div class="social-links">
-                  <a
-                    href="https://linkedin.com/in/fauzantaufiq"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="social-icon-btn"
-                    aria-label="LinkedIn"
-                    title="LinkedIn"
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19ZM8.34 17.34V10.67H6.12V17.34H8.34ZM7.23 9.75C7.97 9.75 8.52 9.21 8.52 8.5C8.52 7.78 7.97 7.25 7.23 7.25C6.49 7.25 5.94 7.78 5.94 8.5C5.94 9.21 6.49 9.75 7.23 9.75ZM18.06 17.34V13.56C18.06 11.53 16.98 10.5 15.46 10.5C14.28 10.5 13.73 11.15 13.43 11.62V10.67H11.21C11.24 11.3 11.21 17.34 11.21 17.34H13.43V13.62C13.43 13.42 13.45 13.22 13.52 13.08C13.69 12.68 14.07 12.27 14.72 12.27C15.54 12.27 15.87 12.88 15.87 13.79V17.34H18.06Z" />
-                    </svg>
-                  </a>
-                  <a
-                    href="https://behance.net/fauzantaufiq"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="social-icon-btn"
-                    aria-label="Behance"
-                    title="Behance"
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M22 7H15V5H22V7ZM17.26 10.66C15.88 10.66 14.95 11.55 14.82 12.92H19.55C19.44 11.52 18.61 10.66 17.26 10.66ZM17.43 16.59C18.42 16.59 19.19 16.12 19.53 15.32H21.78C21.18 17.26 19.58 18.47 17.34 18.47C14.54 18.47 12.63 16.61 12.63 13.68C12.63 10.72 14.58 8.78 17.3 8.78C20.14 8.78 21.92 10.77 21.92 13.84V14.43H14.81C14.9 15.8 15.9 16.59 17.43 16.59ZM7.41 12.62H4.53V16.19H7.5C8.69 16.19 9.42 15.63 9.42 14.42C9.42 13.19 8.66 12.62 7.41 12.62ZM7.18 7.81H4.53V10.89H7.12C8.16 10.89 8.83 10.39 8.83 9.33C8.83 8.27 8.15 7.81 7.18 7.81ZM8.04 18.18H2V5.82H7.65C9.88 5.82 11.27 6.95 11.27 8.91C11.27 10.17 10.59 11.11 9.46 11.57C10.92 11.98 11.83 13.11 11.83 14.77C11.83 16.99 10.27 18.18 8.04 18.18Z" />
-                    </svg>
-                  </a>
-                  <a
-                    href="https://instagram.com/fauzan.taufiqq"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="social-icon-btn"
-                    aria-label="Instagram"
-                    title="Instagram"
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M7.8 2H16.2C19.4 2 22 4.6 22 7.8V16.2A5.8 5.8 0 0 1 16.2 22H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2ZM7.6 4A3.6 3.6 0 0 0 4 7.6V16.4C4 18.39 5.61 20 7.6 20H16.4A3.6 3.6 0 0 0 20 16.4V7.6C20 5.61 18.39 4 16.4 4H7.6ZM17.25 5.5A1.25 1.25 0 0 1 18.5 6.75A1.25 1.25 0 0 1 17.25 8A1.25 1.25 0 0 1 16 6.75A1.25 1.25 0 0 1 17.25 5.5ZM12 7A5 5 0 0 1 17 12A5 5 0 0 1 12 17A5 5 0 0 1 7 12A5 5 0 0 1 12 7ZM12 9A3 3 0 0 0 9 12A3 3 0 0 0 12 15A3 3 0 0 0 15 12A3 3 0 0 0 12 9Z" />
-                    </svg>
-                  </a>
-                </div>
+              <div class="contact-profiles-block">
+                <p class="text-caption contact-profiles-label">Profiles</p>
+                <ul class="contact-profile-list">
+                  <li>
+                    <a
+                      href="https://linkedin.com/in/fauzantaufiq"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="contact-profile-link"
+                    >
+                      <span>LinkedIn</span>
+                      <svg
+                        class="contact-profile-arrow"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M7 17L17 7M9 7h8v8" />
+                      </svg>
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://behance.net/fauzantaufiq"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="contact-profile-link"
+                    >
+                      <span>Behance</span>
+                      <svg
+                        class="contact-profile-arrow"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M7 17L17 7M9 7h8v8" />
+                      </svg>
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://instagram.com/fauzan.taufiqq"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="contact-profile-link"
+                    >
+                      <span>Instagram</span>
+                      <svg
+                        class="contact-profile-arrow"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M7 17L17 7M9 7h8v8" />
+                      </svg>
+                    </a>
+                  </li>
+                </ul>
               </div>
             </div>
 
             <div class="contact-form-panel reveal reveal-delay-1">
               <form
                 id="contact-form"
-                class="contact-form-card form-stack"
+                class="contact-form-unboxed form-stack"
                 novalidate
               >
-                <div>
-                  <h3 class="text-heading-sm">Send Project Inquiry</h3>
-                  <p class="text-body-sm text-secondary contact-form-subtitle">
-                    Share your project scope or role details.
-                  </p>
-                </div>
-
                 <div class="hp-field" aria-hidden="true">
                   <label for="contact-website">Company Website</label>
                   <input
@@ -411,21 +685,75 @@
                     <p id="contact-email-error" class="form-error" hidden></p>
                   </div>
 
-                  <div class="form-group">
+                  <div class="form-group phone-field-container">
                     <label for="contact-phone" class="form-label"
                       >Phone or WhatsApp</label
                     >
-                    <input
-                      type="tel"
-                      id="contact-phone"
-                      name="phone"
-                      class="form-input"
-                      placeholder="+62 812 3456 7890"
-                      autocomplete="tel"
-                      maxlength="25"
-                      required
-                      aria-describedby="contact-phone-error"
-                    />
+                    <div class="phone-field-group">
+                      <button
+                        type="button"
+                        id="contact-phone-country-btn"
+                        class="phone-country-trigger"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-controls="contact-phone-country-popover"
+                        aria-label="Select country calling code"
+                      >
+                        <span class="phone-country-iso">ID</span>
+                        <span class="phone-country-dial">+62</span>
+                        <svg
+                          class="phone-country-chevron"
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M6 9l6 6 6-6" />
+                        </svg>
+                      </button>
+                      <input
+                        type="tel"
+                        id="contact-phone"
+                        name="phone"
+                        class="form-input phone-local-input"
+                        inputmode="tel"
+                        placeholder="812 3456 7890"
+                        autocomplete="tel-national"
+                        maxlength="20"
+                        required
+                        aria-describedby="contact-phone-error"
+                      />
+                    </div>
+                    <div
+                      id="contact-phone-country-popover"
+                      class="phone-country-popover"
+                      data-lenis-prevent
+                      hidden
+                    >
+                      <div class="phone-country-search-wrap">
+                        <input
+                          type="search"
+                          id="contact-phone-country-search"
+                          class="phone-country-search"
+                          placeholder="Search country or +code..."
+                          aria-label="Search country or calling code"
+                          autocomplete="off"
+                          spellcheck="false"
+                        />
+                      </div>
+                      <ul
+                        role="listbox"
+                        id="contact-phone-country-list"
+                        class="phone-country-list"
+                        aria-label="Country calling codes"
+                        data-lenis-prevent
+                      ></ul>
+                    </div>
                     <p id="contact-phone-error" class="form-error" hidden></p>
                   </div>
                 </div>
@@ -438,7 +766,7 @@
                     id="contact-message"
                     name="message"
                     class="form-textarea"
-                    rows="4"
+                    rows="5"
                     maxlength="2000"
                     placeholder="Tell me about the project or role you have in mind..."
                     required
@@ -449,7 +777,7 @@
 
                 <div id="contact-status" class="form-status" hidden></div>
 
-                <div class="form-actions-end">
+                <div class="form-actions-start">
                   <button
                     type="submit"
                     id="contact-submit"
@@ -493,9 +821,89 @@
       </section>
     </main>
 
+    <nav class="mobile-bottom-nav" aria-label="Mobile primary navigation">
+      <span class="mobile-bottom-nav-lens" aria-hidden="true"></span>
+      <a
+        href="#about"
+        class="mobile-bottom-nav-link is-active"
+        aria-current="true"
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="square"
+          stroke-linejoin="miter"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="8" r="3.5" />
+          <path d="M5 20a7 7 0 0 1 14 0" />
+        </svg>
+        <span>About</span>
+      </a>
+      <a href="#work" class="mobile-bottom-nav-link">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="square"
+          stroke-linejoin="miter"
+          aria-hidden="true"
+        >
+          <rect x="3.5" y="4" width="7" height="7" />
+          <rect x="13.5" y="4" width="7" height="7" />
+          <rect x="3.5" y="13.5" width="7" height="7" />
+          <rect x="13.5" y="13.5" width="7" height="7" />
+        </svg>
+        <span>Work</span>
+      </a>
+      <a href="#experience" class="mobile-bottom-nav-link">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="square"
+          stroke-linejoin="miter"
+          aria-hidden="true"
+        >
+          <path d="M12 4L3.5 8.5L12 13L20.5 8.5L12 4Z" />
+          <path d="M3.5 13L12 17.5L20.5 13" />
+          <path d="M3.5 17.5L12 22L20.5 17.5" />
+        </svg>
+        <span>Experience</span>
+      </a>
+      <a href="#contact" class="mobile-bottom-nav-link">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="square"
+          stroke-linejoin="miter"
+          aria-hidden="true"
+        >
+          <rect x="3" y="5" width="18" height="14" />
+          <path d="M3.5 6.5L12 13L20.5 6.5" />
+        </svg>
+        <span>Contact</span>
+      </a>
+    </nav>
+
     <dialog
       id="lightbox-dialog"
       class="modal-dialog modal-dialog--dark"
+      data-lenis-prevent
       aria-labelledby="lightbox-title"
     >
       <div class="modal-header">
@@ -523,8 +931,20 @@
             class="btn btn-subtle lightbox-control-btn"
             aria-label="Previous artifact"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M15 19l-7-7 7-7"
+              />
             </svg>
             <span>Previous</span>
           </button>
@@ -538,8 +958,20 @@
             aria-label="Next artifact"
           >
             <span>Next</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 5l7 7-7 7"
+              />
             </svg>
           </button>
         </div>
@@ -559,6 +991,7 @@
     <dialog
       id="document-dialog"
       class="modal-dialog modal-dialog--document"
+      data-lenis-prevent
       aria-labelledby="document-title"
     >
       <div class="modal-header">
@@ -584,41 +1017,166 @@
           </button>
         </div>
       </div>
-      <div class="modal-body modal-body--document">
-        <object
-          id="document-object"
-          class="document-embed"
-          type="application/pdf"
-          data=""
-        >
-          <iframe
-            id="document-frame"
+      <div class="modal-body modal-body--document" data-lenis-prevent>
+        <div id="document-embed-wrap" class="document-embed-wrap">
+          <object
+            id="document-object"
             class="document-embed"
-            src="about:blank"
-            title="Document viewer"
-            referrerpolicy="no-referrer"
-          ></iframe>
-          <div class="document-fallback">
-            <p class="text-body-sm text-secondary">
-              Your browser could not display the inline PDF preview.
-            </p>
+            type="application/pdf"
+            data=""
+          >
+            <iframe
+              id="document-frame"
+              class="document-embed"
+              src="about:blank"
+              title="Document viewer"
+              referrerpolicy="no-referrer"
+            ></iframe>
+          </object>
+        </div>
+
+        <div id="document-fallback-card" class="document-fallback-card" hidden>
+          <p class="text-caption">PDF Viewer Notice</p>
+          <h4 id="document-fallback-heading" class="text-heading-sm">
+            Inline PDF preview is limited in this browser
+          </h4>
+          <p class="text-body-sm text-secondary">
+            Safari and mobile browsers restrict inline PDF rendering inside
+            dialog overlays. Open the full resume directly in a new tab or
+            download a local copy below.
+          </p>
+          <div class="document-fallback-actions">
             <a
-              id="document-open-link"
+              id="document-fallback-open"
               href="#"
               target="_blank"
               rel="noopener noreferrer"
-              class="btn btn-secondary btn-compact"
+              class="btn btn-primary"
             >
               Open PDF in New Tab
             </a>
+            <a
+              id="document-fallback-download"
+              href="#"
+              download="Muhammad-Fauzan-Taufiq-Resume.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-secondary"
+            >
+              Download PDF Resume
+            </a>
           </div>
-        </object>
+        </div>
+
+        <div id="document-inline-bar" class="document-fallback">
+          <p class="text-body-sm text-secondary">
+            Preview not rendering in your browser? Open the PDF directly.
+          </p>
+          <a
+            id="document-open-link"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-secondary btn-compact"
+          >
+            Open PDF in New Tab
+          </a>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog
+      id="case-study-dialog"
+      class="modal-dialog modal-dialog--case-study"
+      data-lenis-prevent
+      aria-labelledby="case-study-title"
+    >
+      <div class="modal-header">
+        <div>
+          <p id="case-study-kicker" class="text-caption">Case Study</p>
+          <h3 id="case-study-title" class="modal-title">Campaign Overview</h3>
+        </div>
+        <button
+          type="button"
+          class="btn btn-subtle btn-compact"
+          data-close-modal
+          aria-label="Close case study"
+        >
+          Close
+        </button>
+      </div>
+      <div
+        id="case-study-body"
+        class="case-study-layout"
+        data-lenis-prevent
+      ></div>
+      <div class="modal-footer modal-footer--dark">
+        <div class="lightbox-nav-controls">
+          <button
+            type="button"
+            id="case-study-prev"
+            class="btn btn-subtle lightbox-control-btn"
+            aria-label="Previous case study"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M15 19l-7-7 7-7"
+              />
+            </svg>
+            <span>Previous</span>
+          </button>
+          <span id="case-study-counter" class="text-caption" aria-live="polite">
+            1 of 1
+          </span>
+          <button
+            type="button"
+            id="case-study-next"
+            class="btn btn-subtle lightbox-control-btn"
+            aria-label="Next case study"
+          >
+            <span>Next</span>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
+          </button>
+        </div>
+        <button
+          type="button"
+          id="case-study-gallery-btn"
+          class="btn btn-primary btn-compact"
+          hidden
+        >
+          Inspect Full Gallery
+        </button>
       </div>
     </dialog>
 
     <dialog
       id="legal-dialog"
       class="modal-dialog"
+      data-lenis-prevent
       aria-labelledby="legal-title"
     >
       <div class="modal-header">
@@ -635,7 +1193,7 @@
           Close
         </button>
       </div>
-      <div id="legal-body" class="modal-body"></div>
+      <div id="legal-body" class="modal-body" data-lenis-prevent></div>
     </dialog>
 
     <script type="module" src="/js/public/main.js"></script>

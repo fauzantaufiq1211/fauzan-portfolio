@@ -112,6 +112,7 @@ export function renderRichEditorFieldHtml({
           contenteditable="true"
           role="textbox"
           aria-multiline="true"
+          data-lenis-prevent
           aria-labelledby="${escapeHtml(inputId)}-label"
           data-placeholder="${escapeHtml(placeholder)}"
         >${initialHtml}</div>

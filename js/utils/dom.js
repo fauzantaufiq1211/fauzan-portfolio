@@ -287,6 +287,9 @@ export function openModalDialog(dialogEl, triggerEl = document.activeElement) {
   });
 
   document.body.classList.add("is-scroll-locked");
+  document.dispatchEvent(
+    new CustomEvent("ft:modal-state", { detail: { locked: true } }),
+  );
   dialogEl.addEventListener("click", onBackdropClick);
   dialogEl.addEventListener("cancel", onNativeCancel);
 
@@ -329,6 +332,9 @@ export function closeModalDialog(dialogEl) {
     const anyOpenModal = document.querySelector("dialog[open], .modal-dialog[open]");
     if (!anyOpenModal) {
       document.body.classList.remove("is-scroll-locked");
+      document.dispatchEvent(
+        new CustomEvent("ft:modal-state", { detail: { locked: false } }),
+      );
     }
   }
 

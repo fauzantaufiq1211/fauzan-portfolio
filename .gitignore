@@ -2,6 +2,7 @@
 node_modules/
 dist/
 data/cities/
+data/dial-codes.json
 
 # Vercel & Environment Secrets
 .vercel
@@ -16,3 +17,7 @@ rules/SCHEMA-NOTES.md
 # OS & Editor Artifacts
 .DS_Store
 Thumbs.db
+
+.env*
+
+.env*

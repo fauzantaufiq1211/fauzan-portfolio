@@ -41,7 +41,7 @@ const BLOCKED_SVG_TAGS = new Set([
 
 // Fallback display titles for legacy Supabase section rows whose title column is empty.
 const SECTION_TITLE_FALLBACKS = {
-  brandoctors: "BPOM RI (Brandoctors Indonesia)",
+  brandoctors: "BPOM RI (Chemistry Indonesia)",
   "brandoctors-2": "Wellfest 2025",
   "brandoctors-3": "HAI-FEST 2025",
 };

@@ -175,11 +175,11 @@ function renderMessageDetail({ openConfirmModal, showToast, onCountsChanged } = 
               ${current._isRead ? "Read" : "Unread"}
             </span>
           </div>
-          <p class="text-body-sm text-secondary" style="margin-top: var(--space-1);">
+          <p class="text-body-sm text-secondary inbox-detail-meta">
             ${senderEmail ? `<span>${escapeHtml(senderEmail)}</span>` : ""}
             ${senderPhone ? ` · <span>${escapeHtml(senderPhone)}</span>` : ""}
           </p>
-          <p class="text-caption" style="margin-top: var(--space-1);">${escapeHtml(timestamp)}</p>
+          <p class="text-caption inbox-detail-meta">${escapeHtml(timestamp)}</p>
         </div>
         <button
           type="button"

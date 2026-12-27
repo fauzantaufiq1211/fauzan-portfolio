@@ -228,6 +228,7 @@ export function renderCityComboboxFieldHtml({
           id="${escapeHtml(listboxId)}"
           class="city-listbox"
           role="listbox"
+          data-lenis-prevent
           aria-label="${escapeHtml(label)} suggestions"
           hidden
         ></div>

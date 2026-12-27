@@ -13,6 +13,53 @@ html {
   text-size-adjust: 100%;
   overflow-x: clip;
   scroll-padding-top: calc(var(--nav-height, 4.5rem) + 1.5rem);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+::-webkit-scrollbar {
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+/* Core Lenis integration rules bundled locally to avoid an extra stylesheet request. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch],
+.lenis [data-lenis-prevent-keyboard] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+html.lenis,
+html.lenis-smooth {
+  scroll-behavior: auto;
 }
 
 body {
@@ -77,24 +124,24 @@ a {
   transition: color var(--duration-fast) ease, text-decoration-color var(--duration-fast) ease;
 }
 
-a:not(.btn):not(.brand-monogram):not(.nav-link):not(.case-card):not(.contact-channel-card):hover,
-a:not(.btn):not(.brand-monogram):not(.nav-link):not(.case-card):not(.contact-channel-card):focus-visible {
+a:not(.btn):not(.brand-monogram):not(.nav-link):not(.mobile-bottom-nav-link):not(.case-card):not(.contact-channel-card):hover,
+a:not(.btn):not(.brand-monogram):not(.nav-link):not(.mobile-bottom-nav-link):not(.case-card):not(.contact-channel-card):focus-visible {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
 }
 
 /* Inside dark bands, inline prose links stay #f5f5f7 because #b54f26 text fails 4.5:1 contrast. */
-.section-dark a:not(.btn):not(.contact-channel-card),
-.section-black a:not(.btn):not(.contact-channel-card) {
+.section-dark a:not(.btn):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link),
+.section-black a:not(.btn):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link) {
   color: var(--color-ink-on-dark);
   text-decoration: none;
 }
 
-.section-dark a:not(.btn):not(.contact-channel-card):hover,
-.section-dark a:not(.btn):not(.contact-channel-card):focus-visible,
-.section-black a:not(.btn):not(.contact-channel-card):hover,
-.section-black a:not(.btn):not(.contact-channel-card):focus-visible {
+.section-dark a:not(.btn):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link):hover,
+.section-dark a:not(.btn):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link):focus-visible,
+.section-black a:not(.btn):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link):hover,
+.section-black a:not(.btn):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link):focus-visible {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
@@ -219,7 +266,7 @@ h3,
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html {
+  html:not(.lenis) {
     scroll-behavior: smooth;
   }
 
@@ -251,7 +298,7 @@ h3,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
+  *:not(.marquee-viewport),
   *::before,
   *::after {
     animation-duration: 0.01ms !important;

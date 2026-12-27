@@ -4,6 +4,9 @@
 
   --color-accent-primary: #b54f26;
   --color-accent-hover: #963f1c;
+  --color-accent-hero-edge: #5e2611;
+  --color-accent-auth-edge: #4d1f0e;
+  --color-accent-warm-ui: #f29e7a;
   --color-canvas-light: #f5f5f7;
   --color-surface-white: #ffffff;
   --color-surface-subtle: #e8e8ed;
@@ -13,14 +16,16 @@
   --color-border-hairline: #d2d2d7;
   --color-surface-dark: #1d1d1f;
   --color-surface-dark-elevated: #2c2c2e;
+  --color-surface-dark-hover: #3a3a3c;
   --color-surface-black: #000000;
   --color-ink-on-dark: #f5f5f7;
   --color-ink-on-dark-muted: #a1a1a6;
   --color-border-dark: #333333;
 
-  /* Form boundaries need >= 3:1 contrast against adjacent surfaces (WCAG 1.4.11). */
+  /* Form and dark modal control boundaries need >= 3:1 contrast against their adjacent fills (WCAG 1.4.11). */
   --color-border-control-light: #76767b;
   --color-border-control-dark: #6e6e73;
+  --color-border-control-dark-elevated: #858585;
 
   /* Solid dark scrim ensures >= 4.5:1 contrast when white text sits over campaign visuals. */
   --color-scrim-dark: rgba(0, 0, 0, 0.65);
@@ -32,9 +37,10 @@
   --color-status-success-bg: #eaf6ee;
   --color-status-success-on-dark: #6dd58c;
 
-  /* Bricolage Grotesque gives display headings editorial character; OS-aware text stack renders native SF Pro Text on Apple devices and Public Sans elsewhere. */
-  --font-display: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Public Sans", "Segoe UI", Roboto, sans-serif;
+  /* Archivo anchors editorial headings; native Apple system UI leads body text with Inter fallback across non-Apple OSes. */
+  --font-display: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Fluid rem scales allow 200% browser text zoom without clipping. */
   --text-display: clamp(2.25rem, 5vw, 3.5rem);
@@ -91,9 +97,17 @@
   --section-padding-y: clamp(3.5rem, 8vw, 7rem);
   --nav-height: 4.5rem;
 
+  --radius-chip: 6px;
+  --radius-sm: 8px;
   --radius-pill: 980px;
   --radius-card: 12px;
   --radius-input: 12px;
+
+  --scrollbar-thumb: var(--color-accent-primary);
+  --scrollbar-thumb-hover: var(--color-accent-hover);
+  --scrollbar-track: var(--color-surface-subtle);
+  --scrollbar-size: 10px;
+  --progress-fill: var(--color-accent-primary);
 
   --tap-target-min: 44px;
   --focus-ring-width: 2px;
@@ -176,4 +190,19 @@
   --border-control-current: var(--color-border-control-dark);
   --status-error-current: var(--color-status-error-on-dark);
   --status-success-current: var(--color-status-success-on-dark);
+}
+
+/* Zone tokens keep scrollbar thumbs and progress fill >= 3:1 across hero, dark, and light bands. */
+html[data-scroll-zone="hero"] {
+  --scrollbar-thumb: var(--color-canvas-light);
+  --scrollbar-thumb-hover: var(--color-surface-white);
+  --scrollbar-track: var(--color-accent-hero-edge);
+  --progress-fill: var(--color-canvas-light);
+}
+
+html[data-scroll-zone="dark"] {
+  --scrollbar-thumb: var(--color-accent-primary);
+  --scrollbar-thumb-hover: var(--color-accent-warm-ui);
+  --scrollbar-track: var(--color-surface-dark);
+  --progress-fill: var(--color-accent-primary);
 }

@@ -1,80 +1,173 @@
-# DESIGN.md: Fauzan Taufiq Portfolio (`fauzantaufiq.id`)
+# DESIGN.md: Fauzan Taufiq Portfolio (`fauzantaufiq.id`) - v2.0
 
-## 1. Identity & Design Read
+## 1. Identity, Design Read & Dials
+* **Design Read:** Reading this as: editorial personal portfolio and case study showcase for hiring managers, creative directors, brand managers, and freelance clients, in a high-contrast monochrome editorial language anchored by a single terracotta studio accent, dial `ENERGY 2 / RHYTHM 3 / MOTION 2`.
+* **Theme Lock:** Light primary canvas (`#f5f5f7` / `#ffffff`) punctuated by deliberate dark sections (`#1d1d1f` / `#000000`) and a dominant terracotta studio hero (`#b54f26` radiating through `#963f1c` and `#5e2611` to `#1d1d1f`). No public light/dark theme toggle.
+* **Dials:**
+  * **ENERGY 2 (Balanced):** Distinct terracotta presence, oversized dual-band crossed marquee transition, smooth fixed-to-floating header morph with single gliding desktop pill indicator, and bold display typography without neon glows, rainbow gradients, or pill clutter.
+  * **RHYTHM 3 (Asymmetric & Varied):** Alternate grid ratios, content density, and surface polarity (`Terracotta Studio` -> `Crossed Marquee` -> `Wide Dark #1d1d1f` -> `White #ffffff` -> `Light #f5f5f7` -> `Onyx #000000`). Never stack identical centered card grids consecutively.
+  * **MOTION 2 (Purposeful):** Hardware-accelerated scroll-reveal (`opacity` + `translateY(20px)`, `cubic-bezier(0.22, 1, 0.36, 1)`), desktop-only Lenis smooth scroll, top reading progress bar (`scaleX`), fixed-to-floating `.site-header-bar` morph with logo crossfade and cursor-following desktop `.nav-indicator`, dual-band crossed marquee pausing on hover/focus, and hover lifts restricted to hero CTAs. Disabled under `prefers-reduced-motion: reduce`.
+* **Identity Motif (`R-31`):** Rounded `FT` monogram geometry echoed by capsule action buttons (`980px`) and crisp `1px` architectural hairline rules across flat surfaces.
+* **Major Design Rationales (`R-31`):**
+  * **Color (`#b54f26` + monochrome):** Single warm brand accent differentiates a creative portfolio from cold SaaS templates while preserving neutral gallery framing for colorful client work.
+  * **Typography (`Archivo` + OS-aware `-apple-system` / `Inter`, `R-06`):** `Archivo` anchors editorial display headings with clean grotesque authority, while prioritizing `-apple-system` and `SF Pro Text` delivers native Apple typography with zero font-download delay and `Inter` maintains cross-OS metric parity on Windows, Android, and Linux.
+  * **Flat Hierarchy:** Elevation uses surface polarity shifts (`#f5f5f7`, `#ffffff`, `#1d1d1f`, `#000000`) and `1px` borders instead of floating drop shadows so portfolio imagery stays the focal point.
+  * **Uncluttered Studio Cutout Hero & Single-Line Mobile CTAs:** Frameless portrait rests flush behind the section-divider marquee on both desktop and mobile (`<= 768px` order: Heading -> Body -> 2-col CTAs -> Portrait -> Marquee). Shortening the primary CTA to `View Projects` keeps both `View Projects` and `Start a Project` on one clean line at `375px` and `390px`.
+  * **Section-Divider Marquee (Desktop & Mobile Motion Parity):** A straight `#000000` front marquee bar (`#f5f5f7` text + geometric 8-point radial `#b54f26` `*` icons, 4 repeated pairs per `.marquee-group`) sits inside `.marquee-stage` over a text-free tilted `#b54f26` back ribbon (`-2.4deg` desktop / `-3.6deg` tablet / `-5.5deg` mobile). The marquee scrolls continuously across desktop and mobile (`34s` normal, slowed to a calm `48s` drift under `prefers-reduced-motion: reduce` while exempting `.marquee-viewport` from the global reset), and pauses immediately on `:hover` or `:focus-within`.
+  * **Single 16-Word Contact Statement, Worldwide Dial-Code Picker & Single-Rule Profile Links (`R-08`, `R-27`, `R-32`):** Merging `.contact-lead` into a single 16-word `#contact-heading` removes redundant intro prose beside the unboxed `#161618` form; `#contact-phone` pairs a build-time `/data/dial-codes.json` picker (~250 countries from `@countrystatecity/countries` using crisp ISO-2 text labels instead of broken Windows flag emojis, smart international paste detection, and ITU-T E.164 7-to-15-digit validation). Mobile (`<= 768px`) centers contact metadata and puts `LinkedIn`, `Behance`, and `Instagram` on one horizontal row (`>= 44px` tap targets), with zero text underlines and a `2px solid #ffffff` `:focus-visible` ring.
+  * **Desktop-Only Reading Progress Bar (`R-03`):** Hiding `.reading-progress` and skipping `--scroll-progress` writes at `<= 859px` removes top-edge visual noise and unnecessary scroll style mutations on mobile viewports while preserving desktop (`>= 860px`) scroll position tracking.
+  * **Admin Topbar Clarity (`R-29`):** Removing `#admin-user-email` declutters the topbar, while styling `Sign Out` with the existing semantic error fill (`#b3261e`, `#ffffff` text `6.54:1`, `#e06c65` border) separates session termination from `View Public Site` without adding off-system hues.
+  * **Desktop Gliding Header, Static Mobile Header & Draggable OS 27 Liquid Glass Bottom Nav (`R-10`):** Desktop (`>= 860px`) keeps the fixed-to-floating `.site-header-bar` morph and single gliding `.nav-indicator`. On mobile (`<= 859px`), `.site-header` stays statically positioned at the hero top (`position: absolute`, never morphs on scroll), cutting mobile `backdrop-filter` count to 1 element: the draggable Liquid Glass `.mobile-bottom-nav` (`rgba(245, 245, 247, 0.72)`, `blur(20px) saturate(190%)`, sliding white glass `.mobile-bottom-nav-lens` with `#963f1c` active/scrubbed label `>= 6.37:1` over dark glass and `6.88:1` over light glass) docked inside an `18px` Safari-safe bottom offset.
+  * **Wide Spotlight (Option B 3-Col Masonry) & Proportional 3-4 Column Experimental Archive:** Expanding `#work` and `Experimental & Identity Archive` (`#archive-experimental-container`) to `.container--wide` (`min(94vw, 1520px)`) aligns visual showcase widths across sections. Option B (`SPOTLIGHT_LAYOUT_MODE = "masonry"`) ships active with round-robin horizontal-order columns (`3` desktop / `2` tablet / `1` mobile), while `Experimental & Identity Archive` scales proportionally (`1` mobile / `2` tablet / `3` desktop `1024px-1359px` / `--exp-cols-wide` up to `4` at `>= 1360px`) with tightened card padding and titles so cards stay balanced inside the wide container.
+  * **Floating Carousel Arrows & Edge Fade Shadows (`R-12`):** Hiding native horizontal scrollbars on `.showcase-track` keeps media-only `4:5` slides clean while floating elevated white circular `<` / `>` controls (`44px x 44px`, subtle `0 4px 14px` shadow marking interactive elevation over photography) and directional white/inset edge fades dynamically signal scrollable overflow on each side.
 
-- Project: Personal portfolio, campaign archive, and authenticated CMS workspace for Muhammad Fauzan Taufiq (Digital Creative Specialist & Social Media Strategist).
-- Audience: Hiring managers, creative directors, brand managers, and freelance clients.
-- Visual Language: Editorial precision with high-contrast monochrome structure, disciplined grotesque-and-neo-grotesque typography, and a single terracotta accent.
-- Theme Lock: Light mode is permanently locked as the primary canvas (`#f5f5f7` and `#ffffff`), punctuated by deliberate dark sections (`#1d1d1f` and `#000000`) and unified `#1d1d1f` studio/admin chrome. Do not build a light/dark theme switcher.
-- Dial: `ENERGY 3 / RHYTHM 3 / MOTION 2` (public showcase) and `ENERGY 1 / RHYTHM 1 / MOTION 1` (admin workspace).
-  - ENERGY 3 (Public) / ENERGY 1 (Admin): Studio terracotta-to-charcoal hero statement on entry for the portfolio, paired with calm, utilitarian surfaces inside `/admin`.
-  - RHYTHM 3 (Asymmetric & Varied): Public sections alternate in surface polarity (`#b54f26 -> #1d1d1f` studio hero, `#1d1d1f` spotlight, `#ffffff` archive, `#f5f5f7` experience index, `#000000` contact) and grid ratios (`7:5`, `35:65`, `4:8`, `7:5 / 5:7`, `5:7`).
-  - MOTION 2 (Purposeful Scroll-Reveal & Tactile Hover): Hardware-accelerated scroll reveals (`opacity` and `translateY(20px)`, `540ms cubic-bezier(0.22, 1, 0.36, 1)`), subtle hero CTA elevation (`translateY(-4px) scale(1.04)` under `any-hover: hover`), and `prefers-reduced-motion` overrides.
+## 2. Color Tokens & Verified Contrast Matrix
 
-## 2. Color Tokens & Contrast Rules
+### Master Tokens (`css/tokens.css`)
+| Token | Hex | Strict Usage |
+| :--- | :--- | :--- |
+| `--color-accent-primary` | `#b54f26` | Terracotta Primary: hero core glow, filled buttons on light surfaces (`#ffffff` text), active filter pill, scrollbar thumb, progress bar on light/dark, focus ring on light surfaces. |
+| `--color-accent-hover` | `#963f1c` | Terracotta Deep: hover/press for buttons and scrollbar thumb **on light surfaces only**; hero mid-stop; admin auth highlight. |
+| `--color-accent-hero-edge` | `#5e2611` | Deep Terracotta Falloff: outer transition ring (`72%`) on the hero radial studio backdrop and hero scrollbar track. |
+| `--color-accent-auth-edge` | `#4d1f0e` | Deep Auth Falloff: mid-dark stop (`45%`) on admin sign-in radial backdrop. |
+| `--color-accent-warm-ui` | `#f29e7a` | Warm Terracotta Light: hover state for scrollbar thumb **on dark surfaces only** (never text on `#b54f26`). |
+| `--color-canvas-light` | `#f5f5f7` | Primary Canvas: main light sections, admin workspace background, progress/scrollbar contrast on dark/hero. |
+| `--color-surface-white` | `#ffffff` | Elevated Surface: editorial containers, case study archive, light modals, featured active role card, hero primary CTA fill. |
+| `--color-surface-subtle` | `#e8e8ed` | Subtle Fill: secondary pill tags, scrollbar track on light sections. |
+| `--color-ink-primary` | `#1d1d1f` | Primary Ink: headlines, body text, strong borders on light surfaces; hero primary CTA label. |
+| `--color-ink-secondary` | `#474747` | Secondary Ink: subheadings, role metadata on light surfaces. |
+| `--color-ink-muted` | `#595959` | Muted Ink: captions, timestamps, legal copy on light surfaces. |
+| `--color-border-hairline` | `#d2d2d7` | Light Hairline: `1px` dividers on `#f5f5f7` and `#ffffff`. |
+| `--color-border-control-light` | `#76767b` | Accessible Control Border on light surfaces (forms, icon buttons). |
+| `--color-surface-dark` | `#1d1d1f` | Dark Accent Section: Featured Spotlight, Case Study metadata sidebar, dark modal/admin topbar, hero outer vignette. |
+| `--color-surface-dark-elevated` | `#2c2c2e` | Elevated Dark Surface: admin topbar controls and user email pill. |
+| `--color-surface-dark-hover` | `#3a3a3c` | Elevated Dark Hover: hover fill for dark admin topbar buttons. |
+| `--color-surface-black` | `#000000` | True Onyx: Contact & Footer band, lightbox media stage, marquee band. |
+| `--color-ink-on-dark` | `#f5f5f7` | Primary text on `#1d1d1f`, `#000000`, and hero `#b54f26`. |
+| `--color-ink-on-dark-muted` | `#a1a1a6` | Secondary metadata on `#1d1d1f` and `#000000` (do NOT use on `#b54f26`). |
+| `--color-border-dark` | `#333333` | Structural `1px` dividers inside dark sections and dark modal button fill. |
+| `--color-border-control-dark` | `#6e6e73` | Accessible border for interactive controls sitting directly on `#1d1d1f` / `#000000`. |
+| `--color-border-control-dark-elevated` | `#858585` | Accessible border for dark modal buttons sitting on `#333333` fill (`3.42:1` on `#333333`, `4.56:1` on `#1d1d1f`). |
+| `--color-scrim-dark` | `rgba(0, 0, 0, 0.65)` | Solid dark scrim over photography for WCAG AA caption legibility. |
+| `--color-status-error` / `-bg` / `-on-dark` | `#b3261e` / `#fceeee` / `#ff897d` | Error state text, light surface chip, and dark-section error text. |
+| `--color-status-success` / `-bg` / `-on-dark` | `#1b6d39` / `#eaf6ee` / `#6dd58c` | Success state text, light surface chip, and dark-section success text. |
 
-### Core & Accent Palette
+### Verified WCAG 2.x Contrast Ratios
+| Foreground / Element | Background | Ratio | Requirement | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `#ffffff` (hero H1, role label, focus ring) | `#b54f26` | `5.11:1` | >= 4.5:1 text / 3:1 UI | PASS AA |
+| `#f5f5f7` (hero body lead) | `#b54f26` | `4.69:1` | >= 4.5:1 normal text | PASS AA |
+| `#1d1d1f` (hero CTA label) | `#ffffff` | `16.83:1` | >= 4.5:1 normal text | PASS AAA |
+| `#f5f5f7` (hero scrollbar thumb) | `#5e2611` | `10.95:1` | >= 3.0:1 non-text UI | PASS |
+| `#1d1d1f` / `#474747` / `#595959` | `#f5f5f7` | `15.46` / `8.53` / `6.43:1` | >= 4.5:1 normal text | PASS AA/AAA |
+| `#f5f5f7` / `#a1a1a6` | `#1d1d1f` | `15.46` / `6.54:1` | >= 4.5:1 normal text | PASS AA/AAA |
+| `#b54f26` (light scrollbar thumb) | `#f5f5f7` / `#e8e8ed` | `4.69` / `4.18:1` | >= 3.0:1 non-text UI | PASS |
+| `#963f1c` (light hover thumb) | `#f5f5f7` | `6.38:1` | >= 3.0:1 non-text UI | PASS |
+| `#b54f26` (dark scrollbar thumb) | `#1d1d1f` / `#000000` | `3.29` / `4.11:1` | >= 3.0:1 non-text UI | PASS |
+| `#f29e7a` (dark hover thumb) | `#1d1d1f` | `7.97:1` | >= 3.0:1 non-text UI | PASS |
+| `#963f1c` (hover thumb on dark) | `#1d1d1f` | `2.42:1` | >= 3.0:1 non-text UI | FAIL (banned) |
+| `#6e6e73` (legacy dark modal button border) | `#333333` | `2.49:1` | >= 3.0:1 non-text UI | FAIL (replaced) |
+| `#858585` (elevated dark modal button border) | `#333333` / `#1d1d1f` | `3.42` / `4.56:1` | >= 3.0:1 non-text UI | PASS |
+| `#963f1c` (mobile bottom nav active/scrubbed tab on glass lens over `#000000`) | `0.88` white lens over `0.72` glass (`#f5f5f6`) | `6.37:1` | >= 4.5:1 normal text | PASS AA |
+| `#963f1c` (mobile bottom nav active/scrubbed tab on glass lens over `#ffffff`) | `0.88` white lens over light glass (`#fefefe`) | `6.88:1` | >= 4.5:1 normal text | PASS AA |
+| `#1d1d1f` (mobile bottom nav inactive tab over `#000000`) | `rgba(245, 245, 247, 0.72)` (`#b0b0b2`) | `7.77:1` | >= 4.5:1 normal text | PASS AAA |
+| `#1d1d1f` (mobile bottom nav inactive tab over `#ffffff`) | `rgba(245, 245, 247, 0.72)` (`#f8f8fa`) | `15.87:1` | >= 4.5:1 normal text | PASS AAA |
+| `#b54f26` (mobile bottom nav focus ring on light glass) | `#f8f8fa` / `#f5f5f7` | `4.77` / `4.69:1` | >= 3.0:1 non-text UI | PASS |
+| `#f5f5f7` / `#a1a1a6` (country dial-code popover option & dial) | `#1d1d1f` / `#2c2c2e` | `15.46` / `6.54` / `5.42:1` | >= 4.5:1 normal text | PASS AA/AAA |
+| `#ffffff` (contact profile `:focus-visible` outline) | `#000000` | `21.00:1` | >= 3.0:1 non-text UI | PASS |
+| `#1d1d1f` (scrolled desktop `.nav-link` over `.nav-indicator`) | `#ffffff` | `16.83:1` | >= 4.5:1 normal text | PASS AAA |
+| `#ffffff` (admin `Sign Out` button label) | `#b3261e` | `6.54:1` | >= 4.5:1 normal text | PASS AAA |
+| `#e06c65` (admin `Sign Out` button border) | `#1d1d1f` | `5.21:1` | >= 3.0:1 non-text UI | PASS |
+| `#a1a1a6` (contact WhatsApp link) | `#000000` | `8.16:1` | >= 4.5:1 normal text | PASS AAA |
+| `#6e6e73` (unboxed contact input border) | `#161618` | `3.56:1` | >= 3.0:1 non-text UI | PASS |
 
-| Token | Hex | Role & Strict Usage Rules |
-| --- | --- | --- |
-| `--color-accent-primary` | `#b54f26` | Terracotta primary fill for CTAs (`#ffffff` text, `5.11:1`), studio hero focal light, active filter/tab states, and focus rings (`5.11:1` on `#ffffff`). |
-| `--color-accent-hover` | `#963f1c` | Deep terracotta hover/active state (`6.94:1` on `#ffffff`) and city-search match text highlight (`6.38:1` on `#f5f5f7`). |
-| `--color-canvas-light` | `#f5f5f7` | Primary page background on public index and admin workspace. |
-| `--color-surface-white` | `#ffffff` | Elevated cards, featured experience rows, tables, and light modal surfaces. |
-| `--color-surface-subtle` | `#e8e8ed` | Secondary pill fills and subtle hover backgrounds on light surfaces. |
-| `--color-ink-primary` | `#1d1d1f` | Headlines, body copy, and primary hover borders on light surfaces (`16.97:1` on `#ffffff`). |
-| `--color-ink-secondary` | `#474747` | Subheadings, metadata, and supporting copy on light surfaces (`9.35:1` on `#ffffff`). |
-| `--color-ink-muted` | `#595959` | Captions and form hints on light surfaces (`6.38:1` on `#f5f5f7`). |
-| `--color-border-hairline` | `#d2d2d7` | `1px` architectural section and row dividers on light surfaces. |
-| `--color-border-control-light` | `#76767b` | Form input, pill, and icon-button borders on light surfaces (`4.54:1` on `#ffffff`, passing WCAG 1.4.11 `3:1`). |
-| `--color-surface-dark` | `#1d1d1f` | Featured Spotlight section, lightbox modal surface, and admin sticky topbar. |
-| `--color-surface-dark-elevated` | `#2c2c2e` | Interactive pills and subtle buttons inside the `#1d1d1f` admin topbar. |
-| `--color-surface-black` | `#000000` | Contact & Footer band and lightbox media stage. |
-| `--color-ink-on-dark` | `#f5f5f7` | Primary headlines and body copy inside `#1d1d1f` and `#000000` surfaces (`15.58:1` on `#1d1d1f`). |
-| `--color-ink-on-dark-muted` | `#a1a1a6` | Secondary metadata and captions inside dark sections (`6.76:1` on `#1d1d1f`). |
-| `--color-border-dark` | `#333333` | `1px` structural dividers inside `#1d1d1f` and `#000000` sections. |
-| `--color-border-control-dark` | `#6e6e73` | Interactive button and input borders inside `#1d1d1f` dark sections and modals (`3.32:1` on `#1d1d1f`, passing WCAG 1.4.11 `3:1`). |
-
-### Accessibility Contrast Guardrails
-
-- Normal text (`< 18px`) maintains at least `4.5:1` contrast; large text (`>= 18px`) and interactive component boundaries maintain at least `3.0:1`.
-- Inside `#1d1d1f` or `#000000` sections, never use `#b54f26` for body text or inline links. Use `#b54f26` only as a filled button/chip surface with `#ffffff` text (`5.11:1`) or as a focus indicator where contrast clears `3:1`.
-- Over the terracotta hero (`#b54f26 -> #963f1c -> #5e2611 -> #1d1d1f`), copy uses `#ffffff` (`>= 5.11:1`) and `#f5f5f7` (`>= 4.68:1`), `:focus-visible` uses `#ffffff`, the primary CTA inverts to `#ffffff` fill with `#1d1d1f` ink (`16.83:1`), and the mobile `Menu` toggle border uses `rgba(255, 255, 255, 0.88)` (`4.33:1`).
-- Text overlaid on campaign photography sits inside a solid dark scrim (`rgba(0, 0, 0, 0.65)`).
+**Admin Surface Parity:** Keep dark panels, modal headers, and focus rings in `admin.html` / `css/admin.css` strictly on `--color-surface-dark` (`#1d1d1f`), `--color-surface-dark-elevated` (`#2c2c2e`), `--color-surface-dark-hover` (`#3a3a3c`), `--color-surface-black` (`#000000`), `--color-accent-auth-edge` (`#4d1f0e`), `--color-canvas-light` (`#f5f5f7`), `--color-accent-primary` (`#b54f26`), and `--color-status-error` (`#b3261e` for `Sign Out`).
 
 ## 3. Typography System
+* **Google Fonts Loader (`display=swap` + `<link rel="preconnect">`):**
+  `https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap`
+* **Font Tokens:**
+  * `--font-display`: `"Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`
+  * `--font-text`: `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif`
+  * `--font-mono`: `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`
+* **Scale & Tracking (matched to `css/tokens.css` & `css/reset.css`):**
+  * Display H1: `clamp(2.25rem, 5vw, 3.5rem)` (`36px-56px`), `line-height: 1.05`, `weight: 800`, `--tracking-display: -0.025em`.
+  * Section Heading H2: `clamp(1.75rem, 3.5vw, 2.5rem)` (`28px-40px`), `line-height: 1.14`, `weight: 600`, `--tracking-heading: -0.02em`.
+  * Contact Heading `#contact-heading`: `clamp(1.375rem, 2.35vw, 1.9rem)` (`22px-30.4px`), `line-height: 1.24`, `weight: 600`, `max-width: 28ch` (`30ch` centered on mobile `<= 768px`).
+  * Case Study Title H3: `clamp(1.375rem, 2.5vw, 1.75rem)` (`22px-28px`), `line-height: 1.18`, `weight: 600`, `--tracking-heading-sm: -0.015em`.
+  * Subheading / Lead: `clamp(1.125rem, 1.6vw, 1.3125rem)` (`18px-21px`), `line-height: 1.32`, `weight: 400`, `--tracking-subheading: -0.005em`.
+  * Body Copy: `1.0625rem` (`17px`), `line-height: 1.5`, `weight: 400`, `--tracking-body: 0em`.
+  * Metadata / UI Controls: `0.875rem` (`14px`), `line-height: 1.35`, `weight: 500`, `--tracking-body-sm: 0em`.
+  * Caption / Micro-label: `0.75rem` (`12px`), `line-height: 1.33`, `weight: 500`, `--tracking-caption: 0.02em` (sentence/title case; avoid wide-tracked ALL CAPS).
+* **Radius Scale (`R-11`):**
+  * `--radius-chip: 6px` (static metadata tags, tool chips, status chips).
+  * `--radius-sm: 8px` (nested dropdown options, PDF frames, toolbar buttons).
+  * `--radius-card: 12px` (cards, media frames, modals, featured ledger rows, floating hero info card).
+  * `--radius-input: 12px` (inputs, textareas, selects, rich editor).
+  * `--radius-pill: 980px` (capsule CTAs, filter pills, nav links, scrolled navbar).
+* **Rich Text Discipline:** `.ledger-description p + p { margin-top: var(--space-3); }`, `u { text-underline-offset: 3px; }`.
 
-- `--font-display`: `"Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif` for `h1`, `h2`, `h3`, `.hero-heading`, `.section-heading`, and metric numerals.
-- `--font-text`: `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Public Sans", "Segoe UI", Roboto, sans-serif` (renders native SF Pro Text on Apple devices and Public Sans on Windows, Android, and Linux).
-- Scale (fluid `rem` / `clamp()` so 200% browser text zoom never clips):
-  - `--text-display`: `clamp(2.25rem, 5vw, 3.5rem)`, line-height `1.05`, weight `800`, tracking `-0.025em`.
-  - `.hero-role`: `0.9375rem` (`15px`), line-height `1.35`, weight `600`, `#ffffff` on the studio hero with a `1.75rem x 2px` horizontal rule (`0.9` opacity `#ffffff`), avoiding capsule eyebrow pills.
-  - `--text-heading`: `clamp(1.75rem, 3.5vw, 2.5rem)`, line-height `1.14`, weight `600`, tracking `-0.02em`.
-  - `--text-heading-sm`: `clamp(1.375rem, 2.5vw, 1.75rem)`, line-height `1.18`, weight `600`, tracking `-0.015em`.
-  - `--text-subheading`: `clamp(1.125rem, 1.6vw, 1.3125rem)`, line-height `1.32`, weight `400`, tracking `-0.005em`.
-  - `--text-body`: `1.0625rem` (`17px`), line-height `1.5`, weight `400`.
-  - `--text-body-sm`: `0.875rem` (`14px`), line-height `1.35`, weight `500`.
-  - `--text-caption`: `0.75rem` (`12px`), line-height `1.33`, weight `500`, tracking `0.02em` (sentence or title case, never wide-tracked ALL CAPS).
+## 4. Smooth Scroll, Dynamic Scrollbar & Reading Progress Bar
 
-## 4. Layout Architecture & Section Rhythm
+### Smooth Scroll Engine (Q2: Option B)
+* **Baseline:** All `window.scroll` listeners use `{ passive: true }` and batch DOM/CSS writes inside `requestAnimationFrame`. `html { scroll-behavior: smooth; }` applies inside `@media (prefers-reduced-motion: no-preference)`.
+* **Lenis (Desktop-Only, Self-Hosted):** Bundled from npm into `js/vendor/lenis.js` by `scripts/vendor.mjs`. Active only when `(pointer: fine)` and `(hover: hover)` match, touch is absent, and `prefers-reduced-motion: no-preference`. Lenis manages the `html.lenis` class (`html:not(.lenis)` retains CSS smooth scroll). Disabled inside dialogs and scrollable modals/listboxes via `data-lenis-prevent`, paused when any modal opens, and torn down immediately if `prefers-reduced-motion: reduce` toggles on. Anchor links call `lenis.scrollTo()` while active; native fallback works everywhere else.
 
-1. **Adaptive Navigation (`.site-header`):** Fixed transparent at `top: 0` when `scrollY <= 24` over the studio hero (white FT monogram `/images/logo-white.svg`, `#ffffff` links ordered `About, Work, Experience, Contact`, and inverted `#ffffff` `See Resume` CTA). On scroll (`scrollY > 24`), transitions (`280ms cubic-bezier(0.22, 1, 0.36, 1)`) into the single floating Liquid Glass capsule (`top: 12px`, `width: min(92%, 1120px)`, `980px` radius, `rgba(245, 245, 247, 0.78)` with `blur(20px) saturate(180%)`), switching to `/images/logo-original.svg`, `#1d1d1f` links, and `#b54f26` CTA fill.
-2. **Hero Section (`#about`, `.hero-section--studio`):** Terracotta-dominant radial studio backdrop (`#b54f26 -> #963f1c -> #5e2611 -> #1d1d1f`, centered at `72% 56%` on desktop/tablet and `50% 58%` on mobile) radiating behind the frameless `43.3 KB` WebP cutout portrait (`/images/profile-fauzan-cutout.webp`). Uses a 2-row `7:5` grid on desktop (`>= 1024px`, `max-height: clamp(380px, 42vw, 540px)`), a balanced `1.15fr / 0.85fr` 2-column grid on tablet (`769px` to `1023px`, `max-height: 400px`), and a single-column mobile stack (`<= 768px`, `max-height: 360px` centered above side-by-side CTAs).
-3. **Featured Campaign Spotlight (`#work`, `#1d1d1f`):** Full-bleed dark band rendering any CMS section promoted to `layout === "spotlight"` (plus legacy `brandoctors*` slider rows unless set to `grid`) ordered by `sort_order`. Uses a `35:65` split with sticky narrative and optional highlight metrics on the left and natural-aspect visual artifacts on the right.
-4. **Curated Client & Visual Studies Archive (`#archive`, `#ffffff`):** Pairs `4:8` client carousels (`Open Gallery` + `44px` circular prev/next buttons) with `7:5` and `5:7` asymmetric experimental study cards.
-5. **Experience & Education (`#experience`, `#f5f5f7`):** `4:8` editorial index with sticky Core Creative Software (`images/icons/*` local SVGs and WebP) and Strategic & Production Capabilities tags on the left. On the right, Work Experience highlights active or featured roles inside elevated `#ffffff` cards (`.ledger-row--featured`, `12px` radius, `1px solid #d2d2d7`) with terracotta status chips (`Current Role` / `Featured`), followed by the `"Education"` group covering both university and high school records, with no trailing divider rule on the final row (`.ledger-row:last-child`).
-6. **Contact & Footer (`#contact`, `#000000`):** `5:7` split pairing direct email/WhatsApp cards and `44px` circular social icon buttons with the validated inquiry form (`12px` inputs, honeypot field, right-aligned submit button) above a single-row legal footer (`Terms of Service`, `Privacy Policy`).
-7. **Admin Workspace Chrome (`admin.html`, `css/admin.css`):** Unifies authentication and navigation with the public dark palette via a `#1d1d1f` + terracotta radial login screen (`#963f1c -> #4d1f0e -> #1d1d1f` behind a `#ffffff` auth card) and a sticky `#1d1d1f` topbar (`/images/logo-white.svg`, `#2c2c2e` pills/buttons), paired with high-readability `#f5f5f7` / `#ffffff` CRUD tables, modals, rich-text editor, worldwide sharded city combobox, and live `/api/analytics` telemetry cards (`>= 44x44px` tap targets throughout).
+### Dynamic Scrollbar & Progress Bar Tokens (Q3: Option B)
+```css
+:root {
+  --scrollbar-thumb: #b54f26;
+  --scrollbar-thumb-hover: #963f1c;
+  --scrollbar-track: #e8e8ed;
+  --scrollbar-size: 10px;
+  --progress-fill: #b54f26;
+}
 
-## 5. Major Visual Decisions & Purpose Statements (R-31)
+html[data-scroll-zone="hero"] {
+  --scrollbar-thumb: #f5f5f7;
+  --scrollbar-thumb-hover: #ffffff;
+  --scrollbar-track: #5e2611;
+  --progress-fill: #f5f5f7;
+}
 
-| Element / Technique | One-Line Purpose Statement |
-| --- | --- |
-| Terracotta radial studio hero (`#b54f26 -> #1d1d1f`) | Concentrates studio warmth behind the frameless cutout portrait to create a single entry focal point while keeping `>= 4.68:1` copy contrast (R-01). |
-| Floating Liquid Glass navbar on scroll (`R-10`) | Separates persistent navigation from scrolling light and dark bands without occupying a full-width opaque banner, capped to one surface (R-10). |
-| `Bricolage Grotesque` + `SF Pro Text` / `Public Sans` | Pairs expressive editorial display headlines with native-grade UI legibility across Apple, Windows, and Android screens (R-06). |
-| Alternating surface polarity (`Hero -> #1d1d1f -> #ffffff -> #f5f5f7 -> #000000`) | Marks transitions between flagship campaigns, archive work, credentials, and contact without relying on decorative dividers or card shadows (R-05, R-12). |
-| Dual border-radius scale (`980px` actions, `12px` containers/inputs, `6px` metadata chips) | Distinguishes clickable action pills from static metadata tags and structural frames at a glance (R-11). |
-| Elevated `#ffffff` `.ledger-row--featured` card + terracotta chip | Highlights current or flagship roles inside the chronological `#f5f5f7` ledger without adding decorative left-edge stripes (R-14, R-31). |
-| Self-hosted `/images/icons/*` SVGs & WebP | Displays recognizable creative tool marks at `18px` while keeping `img-src` locked to `'self'` and Supabase Storage (R-04). |
-| Unified `#1d1d1f` Admin login & topbar with `#f5f5f7` / `#ffffff` workspace | Connects `/admin` visually to the public brand chrome while keeping dense forms, tables, and telemetry cards comfortable to scan and edit (R-20, C-3). |
+html[data-scroll-zone="dark"] {
+  --scrollbar-thumb: #b54f26;
+  --scrollbar-thumb-hover: #f29e7a;
+  --scrollbar-track: #1d1d1f;
+  --progress-fill: #b54f26;
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+::-webkit-scrollbar {
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+```
+* **Top Reading Progress Bar:** `position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1200; pointer-events: none; transform-origin: left center; transform: scaleX(var(--scroll-progress, 0));` with `background-color: var(--progress-fill)` (`#f5f5f7` over the terracotta hero, `#b54f26` on light/dark sections) on desktop (`>= 860px`) so overlay scrollbar users get persistent scroll position feedback. Hidden at `<= 859px` (CSS `display: none` + skipped `--scroll-progress` writes in `js/public/main.js`) and under `prefers-reduced-motion: reduce`.
+
+## 5. Revamp 2 Components
+* **Desktop Gliding Header, Static Mobile Header & Draggable Liquid Glass Bottom Nav:** On desktop (`>= 860px`), `.site-header` stays fixed while `.site-header-bar` morphs on scroll (`320ms var(--ease-editorial)`), crossfading `.brand-logo--hero` and `.brand-logo--scrolled` with a single gliding `.nav-indicator`. On mobile (`<= 859px`), `.site-header` sits statically at the top of the hero (`position: absolute`, `.is-scrolled` skipped) and `.mobile-bottom-nav` docks at `calc(18px + env(safe-area-inset-bottom))` in Liquid Glass (`rgba(245, 245, 247, 0.72)`, `blur(20px) saturate(190%)`, `touch-action: none`, `@supports not` `0.96` fallback) with a spring-snapping draggable `.mobile-bottom-nav-lens` (`scale(1.05, 1.08)` lift during horizontal scrub), `#1d1d1f` inactive tabs, `#963f1c` active/scrub-target tabs, and `calc(98px + env(safe-area-inset-bottom))` footer clearance on `.section-black`.
+* **Section-Divider Marquee:** `.marquee-stage` layers a straight horizontal `#000000` front bar (`.marquee-front-bar`, `Archivo` `clamp(1.35rem, 3.2vw, 2.75rem)`, 4 repeated pairs per `.marquee-group`, geometric 8-point radial `#b54f26` `*` SVG separators) over a text-free tilted `#b54f26` back ribbon (`-2.4deg` desktop / `-3.6deg` tablet / `-5.5deg` mobile). Runs continuously at `34s` across desktop and mobile (`48s` calm drift under `prefers-reduced-motion: reduce`, exempted from the global reset) and pauses immediately on `:hover` / `:focus-within`.
+* **Unboxed Contact Form, Worldwide Dial-Code Picker & Editorial Links:** `#contact-form` sits unboxed on `#000000` with `#161618` inputs (`#6e6e73` control border, `12px` radius) preserving the 4 `public.messages` fields plus honeypot. `#contact-phone` uses a composite `.phone-field-group` pairing a keyboard-accessible searchable `/data/dial-codes.json` country calling-code popover (~250 countries from `@countrystatecity/countries`, ISO-2 + `+dial` labels, Loading/Empty/Error states, smart international paste detection, and ITU-T E.164 7-to-15-digit validation). `.contact-prompt` pairs the single 16-word `#contact-heading`, `+62 851 5605 5303`, underlined `Archivo` `contact@fauzantaufiq.id`, and 3 outbound profile links (`LinkedIn`, `Behance`, `Instagram`) with single `border-bottom` rules and `2px solid #ffffff` `:focus-visible` outlines, centered horizontally on mobile (`<= 768px`).
+* **Admin Header & Sign Out:** `#admin-user-email` removed; `Sign Out` uses `.btn-admin-signout` (`#b3261e` fill, `#ffffff` text, `#e06c65` border) across desktop topbar and mobile `#admin-account-menu`.
+* **Wide Spotlight (Option B 3-Column Masonry):** `#work` uses `.container--wide` (`min(94vw, 1520px)`) with a `minmax(280px, 360px) minmax(0, 1fr)` campaign split. `SPOTLIGHT_LAYOUT_MODE = "masonry"` (Option B) distributes vertical artifacts round-robin across `Math.min(3, nonWideWorks.length)` horizontal-order `.spotlight-masonry-col` columns (`>= 1024px`: 3 cols, `640px-1023px`: 2 cols, `< 640px`: 1 col via media-query DOM re-bucketing without Supabase re-fetches), preserving `.media-frame--natural` ratios with zero black gaps, and renders wide banners in `.spotlight-wide-stack` below. Option A (`"uniform"`) stays ready via 1-line toggle. Legacy `brandoctors*` campaigns display `"Chemistry Indonesia"`; Case Study `Client` displays Admin `section.title`.
+* **Curated Work Carousel & Proportional Wide Experimental Archive:** `.showcase-carousel` wraps `.showcase-track` (hidden native scrollbar, media-only `4:5` `.case-card--media-only` slides) with floating `44px x 44px` circular `.showcase-nav-btn--prev` / `--next` buttons (`#ffffff` fill, `#1d1d1f` icon, `#76767b` border, `0 4px 14px` shadow) and directional edge fade overlays (`::before` / `::after`) toggled by `[data-can-scroll-left]` / `[data-can-scroll-right]` via passive rAF scroll + `ResizeObserver` sync. `Experimental & Identity Archive` renders in sibling `.container--wide.archive-experimental-wrap` with a proportional 1 / 2 / 3 / 4-column grid (`--exp-cols-wide` capped cleanly to item count) and tightened `.archive-card` typography and padding.
+* **Case Study Detail Modal (Q8):** Native `<dialog id="case-study-dialog" data-lenis-prevent>` split asymmetrically on desktop (`minmax(250px, 310px)` `#1d1d1f` metadata sidebar + flexible `#ffffff` reading pane), collapsing cleanly to a single column on mobile/tablet (`<= 859px`). `Client` always displays the Admin `section.title`, and sections (`Challenge & Brief`, `Solution & Deliverables`, `Impact`) populate strictly from live `portfolio_sections` and `portfolio_items` fields without inventing text.

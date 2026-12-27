@@ -22,7 +22,7 @@ Production URL: [https://fauzantaufiq.id](https://fauzantaufiq.id)
 - `api/analytics.js`: Authenticated `GET /api/analytics` endpoint verifying Supabase Bearer tokens against the admin email allowlist before querying Cloudflare, GA4, Search Console, and Vercel.
 - `images/`: Local brand monograms (`logo-original.svg`, `logo-white.svg`), compressed hero cutout portrait (`profile-fauzan-cutout.webp`), PWA icons, and self-hosted software icons (`images/icons/`).
 - `files/cv-fauzan-taufiq.pdf`: Downloadable and inline-previewable PDF resume.
-- `scripts/vendor.mjs`: Bundles `@supabase/supabase-js` into `js/vendor/supabase-js.js`.
+- `scripts/vendor.mjs`: Bundles `@supabase/supabase-js` (`js/vendor/supabase-js.js`) and `lenis` (`js/vendor/lenis.js`) locally so CSP stays `script-src 'self'`.
 - `scripts/build-cities.mjs`: Generates 27 static alphabetical city shards (`a.json` through `z.json` plus `other.json`) from `@countrystatecity/countries` for the Admin Experience location combobox.
 - `scripts/build.mjs`: Produces the minified `dist/` deployment directory using `esbuild` and `html-minifier-terser`.
 - `rules/DESIGN.md`: Design tokens, contrast guardrails, responsive layout rhythm, and component purpose statements.
@@ -46,7 +46,7 @@ Install dependencies:
 npm install
 ```
 
-Run the production build (bundles `js/vendor/supabase-js.js`, minifies HTML/CSS/JS via `html-minifier-terser` and `esbuild`, copies static assets into `dist/`, and writes the 27 city JSON shards into `dist/data/cities/`):
+Run the production build (bundles `js/vendor/supabase-js.js` and `js/vendor/lenis.js`, minifies HTML/CSS/JS via `html-minifier-terser` and `esbuild`, copies static assets into `dist/`, and writes the 27 city JSON shards into `dist/data/cities/`):
 
 ```bash
 npm run build
@@ -58,7 +58,7 @@ Regenerate only the 27 static city shards (`data/cities/` and, if present, `dist
 npm run build:cities
 ```
 
-Rebuild only the vendored Supabase client bundle:
+Rebuild only the vendored client bundles (`supabase-js.js` and `lenis.js`):
 
 ```bash
 npm run vendor
@@ -66,7 +66,7 @@ npm run vendor
 
 ## Admin Telemetry & Environment Variables
 
-The Overview tab in `/admin` calls `GET /api/analytics` with the signed-in administrator's Supabase Bearer token. Each provider degrades independently to a `Not Configured` card until its environment variables are added in Vercel Project Settings:
+The Overview tab in `/admin` calls `GET /api/analytics` with the signed-in administrator's Supabase Bearer token. See `.env.example` for the full list of required keys (including `VERCEL_PROJECT_ID`). Each provider degrades independently to a `Not Configured` card until its environment variables are added in Vercel Project Settings:
 
 | Variable               | Provider              | Purpose                                                                                                      |
 | ---------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------ |

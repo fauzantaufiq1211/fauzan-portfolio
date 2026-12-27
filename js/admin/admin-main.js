@@ -1651,15 +1651,13 @@ function initAdminModalsAndControls() {
 document.addEventListener("DOMContentLoaded", () => {
   const authScreen = document.getElementById("auth-screen");
   const adminShell = document.getElementById("admin-shell");
-  const userEmailEl = document.getElementById("admin-user-email");
 
   initAdminModalsAndControls();
 
   initAuth({
-    onAuthenticated(user) {
+    onAuthenticated() {
       if (authScreen) authScreen.hidden = true;
       if (adminShell) adminShell.hidden = false;
-      if (userEmailEl) userEmailEl.textContent = user.email || "Authenticated";
       startOverviewClock();
       updateInboxUnreadBadge();
       switchAdminTab(currentTab);

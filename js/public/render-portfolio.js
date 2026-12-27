@@ -1,8 +1,10 @@
 import { DB_TABLES, supabase } from "../config/supabase-client.js";
 import {
+  closeModalDialog,
   escapeHtml,
   formatRichTextHtml,
   normalizeDashes,
+  openModalDialog,
   renderEmptyState,
   renderErrorState,
   renderLoadingState,
@@ -16,17 +18,20 @@ import {
 
 const PORTFOLIO_CACHE_KEY = "ft_portfolio_sections_v2";
 const INITIAL_SPOTLIGHT_LIMIT = 6;
+const SPOTLIGHT_LAYOUT_MODE = "masonry"; // "uniform" (Option A) or "masonry" (Option B)
 const LEGACY_SPOTLIGHT_IDS = new Set([
   "brandoctors-2",
   "brandoctors",
   "brandoctors-3",
 ]);
 
+const EMPLOYER_LEGAL_NAME = "Chemistry Indonesia";
+
 // Optional metadata fallback only when legacy brandoctors* rows lack title, badge, or metrics.
 const SPOTLIGHT_META = {
   "brandoctors-2": {
     title: "Wellfest 2025",
-    client: "Brandoctors Indonesia",
+    client: EMPLOYER_LEGAL_NAME,
     role: "On-site Staff",
     metrics: [
       { value: "261,000+", label: "Festival Visitors Reached" },
@@ -35,7 +40,7 @@ const SPOTLIGHT_META = {
   },
   brandoctors: {
     title: "BPOM RI Public Health Campaign",
-    client: "Brandoctors Indonesia",
+    client: EMPLOYER_LEGAL_NAME,
     role: "On-site Staff",
     metrics: [
       { value: "", dynamicWorkCount: true, label: "Multi-Format Campaign Visuals" },
@@ -44,7 +49,7 @@ const SPOTLIGHT_META = {
   },
   "brandoctors-3": {
     title: "HAI-FEST 2025 & 61st National Health Day",
-    client: "Brandoctors Indonesia",
+    client: EMPLOYER_LEGAL_NAME,
     role: "On-site Staff",
     metrics: [
       { value: "National", label: "CKG & SATUSEHAT Campaign Scope" },
@@ -53,7 +58,69 @@ const SPOTLIGHT_META = {
   },
 };
 
+const caseStudyRegistry = new Map();
+let caseStudyOrder = [];
+let activeCaseStudyIndex = -1;
+let activeCaseStudyTrigger = null;
+let caseStudyNavBound = false;
+let masonryMediaBound = false;
 let memoryPortfolioCache = null;
+
+function getMasonryColumnCount(maxCols) {
+  const cap = Math.max(1, Number(maxCols) || 3);
+  if (window.innerWidth >= 1024) return Math.min(cap, 3);
+  if (window.innerWidth >= 640) return Math.min(cap, 2);
+  return 1;
+}
+
+// Re-buckets existing masonry cards round-robin across 3/2/1 columns on breakpoint changes without re-fetching data.
+function syncSpotlightMasonryColumns(scope = document) {
+  scope.querySelectorAll(".spotlight-masonry-grid").forEach((grid) => {
+    const maxCols = Number(grid.dataset.maxCols) || 3;
+    const targetCols = getMasonryColumnCount(maxCols);
+    if (Number(grid.dataset.activeCols) === targetCols) return;
+
+    const cards = Array.from(grid.querySelectorAll(".showcase-item")).sort(
+      (a, b) =>
+        Number(a.dataset.masonryOrder || 0) -
+        Number(b.dataset.masonryOrder || 0),
+    );
+    if (cards.length === 0) return;
+
+    const cols = Array.from({ length: targetCols }, () => {
+      const col = document.createElement("div");
+      col.className = "spotlight-masonry-col";
+      return col;
+    });
+
+    cards.forEach((card, idx) => {
+      cols[idx % targetCols].appendChild(card);
+    });
+
+    grid.replaceChildren(...cols);
+    grid.dataset.activeCols = String(targetCols);
+    grid.style.setProperty("--masonry-cols", String(targetCols));
+  });
+}
+
+function bindMasonryMediaQueries() {
+  if (masonryMediaBound) return;
+  masonryMediaBound = true;
+  const onBreakpointChange = () => syncSpotlightMasonryColumns(document);
+  window
+    .matchMedia("(min-width: 1024px)")
+    .addEventListener?.("change", onBreakpointChange);
+  window
+    .matchMedia("(min-width: 640px)")
+    .addEventListener?.("change", onBreakpointChange);
+}
+
+function registerCaseStudy(sectionId, entry) {
+  if (!caseStudyRegistry.has(sectionId)) {
+    caseStudyOrder.push(sectionId);
+  }
+  caseStudyRegistry.set(sectionId, entry);
+}
 
 function isImageUrl(url) {
   if (!url) return false;
@@ -81,18 +148,61 @@ function resolveExternalActionUrl(item) {
   return link;
 }
 
-function getAspectTreatment(item) {
+function isWideArtifact(item) {
   const descriptor = `${item.type || ""} ${item.title || ""} ${item.image_url || ""}`.toLowerCase();
-  if (/banner|backdrop|giant-map|led-content|cue-card|voucher/.test(descriptor)) {
-    return {
-      itemClass: "showcase-item showcase-item--wide",
-      frameClass: "media-frame media-frame--natural",
-    };
-  }
-  return {
-    itemClass: "showcase-item showcase-item--staggered",
-    frameClass: "media-frame media-frame--natural",
-  };
+  return /banner|backdrop|giant-map|led-content|cue-card|voucher/.test(descriptor);
+}
+
+function renderSpotlightCard({
+  work,
+  galleryIndex,
+  masonryOrder,
+  galleryId,
+  displayTitle,
+  isWide,
+  isSolo,
+  isMasonry,
+}) {
+  const docUrl = isDocumentUrl(work.link_url) ? work.link_url : "";
+  const safeImg = sanitizeUrl(work.image_url);
+  const itemLabel = work.title || work.type || `Artifact ${galleryIndex + 1}`;
+
+  const itemClass = isWide
+    ? "showcase-item showcase-item--wide"
+    : isSolo
+      ? "showcase-item showcase-item--solo"
+      : "showcase-item";
+  const frameClass =
+    isWide || isMasonry
+      ? "media-frame media-frame--natural"
+      : "media-frame media-aspect-feed media-frame--uniform";
+  const orderAttr =
+    typeof masonryOrder === "number"
+      ? ` data-masonry-order="${masonryOrder}"`
+      : "";
+
+  const triggerAttrs = docUrl
+    ? `data-doc-url="${escapeHtml(sanitizeUrl(docUrl))}" data-doc-title="${escapeHtml(itemLabel)}" aria-label="Open document ${escapeHtml(itemLabel)} from ${escapeHtml(displayTitle)}"`
+    : `data-lightbox-gallery="${escapeHtml(galleryId)}" data-lightbox-index="${galleryIndex}" aria-label="Open ${escapeHtml(itemLabel)} from ${escapeHtml(displayTitle)}"`;
+
+  return `
+    <article class="${itemClass}"${orderAttr}>
+      <div class="${frameClass}">
+        <button
+          type="button"
+          class="media-trigger"
+          ${triggerAttrs}
+        >
+          <img
+            src="${escapeHtml(safeImg)}"
+            alt="${escapeHtml(itemLabel)} for ${escapeHtml(displayTitle)}"
+            loading="lazy"
+            decoding="async"
+          />
+        </button>
+      </div>
+    </article>
+  `;
 }
 
 function normalizeSectionMetrics(rawMetrics) {
@@ -215,7 +325,7 @@ function renderSpotlightSection(sections, container, revealController) {
   if (spotlightSections.length === 0) {
     renderEmptyState(container, {
       title: "No featured campaigns published",
-      message: "Flagship campaign spotlights will appear here once configured.",
+      message: "Featured campaign case studies will appear here once published.",
     });
     return;
   }
@@ -250,6 +360,15 @@ function renderSpotlightSection(sections, container, revealController) {
               : metric,
           );
 
+      registerCaseStudy(section.id, {
+        section,
+        displayTitle,
+        client: displayTitle,
+        role: roleLabel || "Contributor",
+        galleryId,
+        metrics: resolvedMetrics,
+      });
+
       const metricsHtml =
         resolvedMetrics.length > 0
           ? `<dl class="spotlight-metrics">
@@ -266,47 +385,95 @@ function renderSpotlightSection(sections, container, revealController) {
             </dl>`
           : "";
 
-      const itemsHtml = visibleWorks
-        .map((work, idx) => {
-          const { itemClass, frameClass } = getAspectTreatment(work);
-          const externalUrl = resolveExternalActionUrl(work);
-          const docUrl = isDocumentUrl(work.link_url) ? work.link_url : "";
-          const safeImg = sanitizeUrl(work.image_url);
-          const itemLabel = work.title || work.type || `Artifact ${idx + 1}`;
+      const indexedWorks = visibleWorks.map((work, galleryIndex) => ({
+        work,
+        galleryIndex,
+        isWide: isWideArtifact(work),
+      }));
+      const standardEntries = indexedWorks.filter((entry) => !entry.isWide);
+      const wideEntries = indexedWorks.filter((entry) => entry.isWide);
 
-          let secondaryActionHtml = "";
-          if (docUrl) {
-            secondaryActionHtml = `<button type="button" class="btn btn-subtle btn-compact" data-doc-url="${escapeHtml(sanitizeUrl(docUrl))}" data-doc-title="${escapeHtml(itemLabel)}">${escapeHtml(work.button_text || "Read Document")}</button>`;
-          } else if (externalUrl) {
-            secondaryActionHtml = `<a href="${escapeHtml(sanitizeUrl(externalUrl))}" target="_blank" rel="noopener noreferrer" class="btn btn-subtle btn-compact">${escapeHtml(work.button_text || "View Live Post")}</a>`;
-          }
+      const isMasonry = SPOTLIGHT_LAYOUT_MODE === "masonry";
+      const showcaseClass = isMasonry
+        ? "spotlight-showcase spotlight-showcase--masonry"
+        : "spotlight-showcase spotlight-showcase--uniform";
 
-          return `
-            <article class="${itemClass}">
-              <div class="${frameClass}">
-                <button
-                  type="button"
-                  class="media-trigger"
-                  data-lightbox-gallery="${escapeHtml(galleryId)}"
-                  data-lightbox-index="${idx}"
-                  aria-label="Open ${escapeHtml(itemLabel)} from ${escapeHtml(displayTitle)}"
-                >
-                  <img
-                    src="${escapeHtml(safeImg)}"
-                    alt="${escapeHtml(itemLabel)} for ${escapeHtml(displayTitle)}"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <span class="media-scrim">
-                    <span class="text-body-sm">${escapeHtml(itemLabel)}</span>
-                  </span>
-                </button>
-              </div>
-              ${secondaryActionHtml ? `<div class="showcase-item-actions">${secondaryActionHtml}</div>` : ""}
-            </article>
-          `;
-        })
-        .join("");
+      let showcaseContentHtml = "";
+      if (isMasonry) {
+        let masonryGridHtml = "";
+        if (standardEntries.length > 0) {
+          const maxCols = Math.min(3, standardEntries.length);
+          const colCount = getMasonryColumnCount(maxCols);
+          const buckets = Array.from({ length: colCount }, () => []);
+          standardEntries.forEach(({ work, galleryIndex }, orderIdx) => {
+            buckets[orderIdx % colCount].push(
+              renderSpotlightCard({
+                work,
+                galleryIndex,
+                masonryOrder: orderIdx,
+                galleryId,
+                displayTitle,
+                isWide: false,
+                isSolo: false,
+                isMasonry: true,
+              }),
+            );
+          });
+          const colsHtml = buckets
+            .map(
+              (colItems) =>
+                `<div class="spotlight-masonry-col">${colItems.join("")}</div>`,
+            )
+            .join("");
+          masonryGridHtml = `<div class="spotlight-masonry-grid" data-max-cols="${maxCols}" data-active-cols="${colCount}" style="--masonry-cols: ${colCount};">${colsHtml}</div>`;
+        }
+        const wideCardsHtml = wideEntries
+          .map(({ work, galleryIndex }) =>
+            renderSpotlightCard({
+              work,
+              galleryIndex,
+              galleryId,
+              displayTitle,
+              isWide: true,
+              isSolo: false,
+              isMasonry: true,
+            }),
+          )
+          .join("");
+        showcaseContentHtml = `
+          ${masonryGridHtml}
+          ${wideCardsHtml ? `<div class="spotlight-wide-stack">${wideCardsHtml}</div>` : ""}
+        `;
+      } else {
+        const hasOddStandard = standardEntries.length % 2 === 1;
+        const standardCardsHtml = standardEntries
+          .map(({ work, galleryIndex }, idx) =>
+            renderSpotlightCard({
+              work,
+              galleryIndex,
+              galleryId,
+              displayTitle,
+              isWide: false,
+              isSolo: hasOddStandard && idx === standardEntries.length - 1,
+              isMasonry: false,
+            }),
+          )
+          .join("");
+        const wideCardsHtml = wideEntries
+          .map(({ work, galleryIndex }) =>
+            renderSpotlightCard({
+              work,
+              galleryIndex,
+              galleryId,
+              displayTitle,
+              isWide: true,
+              isSolo: false,
+              isMasonry: false,
+            }),
+          )
+          .join("");
+        showcaseContentHtml = `${standardCardsHtml}${wideCardsHtml}`;
+      }
 
       return `
         <article class="spotlight-campaign reveal" data-campaign-id="${escapeHtml(section.id)}">
@@ -329,10 +496,17 @@ function renderSpotlightSection(sections, container, revealController) {
               >
                 Inspect Campaign Gallery
               </button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-open-case-study="${escapeHtml(section.id)}"
+              >
+                Read Case Study
+              </button>
             </div>
           </div>
-          <div class="spotlight-showcase" id="showcase-${escapeHtml(section.id)}">
-            ${itemsHtml}
+          <div class="${showcaseClass}" id="showcase-${escapeHtml(section.id)}">
+            ${showcaseContentHtml}
           </div>
         </article>
       `;
@@ -340,11 +514,21 @@ function renderSpotlightSection(sections, container, revealController) {
     .join("");
 
   bindPortfolioInteractions(container);
+  if (SPOTLIGHT_LAYOUT_MODE === "masonry") {
+    bindMasonryMediaQueries();
+    syncSpotlightMasonryColumns(container);
+  }
   if (revealController) revealController.observeNew(container);
 }
 
-function renderArchiveSection(sections, container, revealController) {
+function renderArchiveSection(
+  sections,
+  container,
+  experimentalContainer,
+  revealController,
+) {
   if (!container) return;
+  if (experimentalContainer) experimentalContainer.innerHTML = "";
 
   const archiveSections = [...sections]
     .filter((s) => !isSpotlightSection(s))
@@ -373,41 +557,41 @@ function renderArchiveSection(sections, container, revealController) {
     return;
   }
 
-  let html = "";
+  let clientHtml = "";
 
   if (clientSections.length > 0) {
-    html += clientSections
+    clientHtml = clientSections
       .map((section) => {
         const galleryId = `client-${section.id}`;
         buildGalleryAndRegister(galleryId, section.title, section.works);
         const trackId = `track-${section.id}`;
 
+        registerCaseStudy(section.id, {
+          section,
+          displayTitle: section.title || section.id,
+          client: section.title || section.id,
+          role: section.badge || "Contributor",
+          galleryId,
+          metrics: Array.isArray(section.metrics) ? section.metrics : [],
+        });
+
         const slidesHtml = section.works
           .map((work, idx) => {
             const safeImg = sanitizeUrl(work.image_url);
             const itemLabel = work.title || work.type || `Visual ${idx + 1}`;
-            const externalUrl = resolveExternalActionUrl(work);
             const docUrl = isDocumentUrl(work.link_url) ? work.link_url : "";
-
-            let linkAction = "";
-            if (docUrl) {
-              linkAction = `<button type="button" class="btn btn-subtle btn-compact" data-doc-url="${escapeHtml(sanitizeUrl(docUrl))}" data-doc-title="${escapeHtml(itemLabel)}">${escapeHtml(work.button_text || "View Document")}</button>`;
-            } else if (externalUrl) {
-              linkAction = `<a href="${escapeHtml(sanitizeUrl(externalUrl))}" target="_blank" rel="noopener noreferrer" class="btn btn-subtle btn-compact">${escapeHtml(work.button_text || "View Post")}</a>`;
-            } else {
-              linkAction = `<button type="button" class="btn btn-subtle btn-compact" data-lightbox-gallery="${escapeHtml(galleryId)}" data-lightbox-index="${idx}">${escapeHtml(work.button_text || "View Image")}</button>`;
-            }
+            const triggerAttrs = docUrl
+              ? `data-doc-url="${escapeHtml(sanitizeUrl(docUrl))}" data-doc-title="${escapeHtml(itemLabel)}" aria-label="Open document ${escapeHtml(itemLabel)} from ${escapeHtml(section.title)}"`
+              : `data-lightbox-gallery="${escapeHtml(galleryId)}" data-lightbox-index="${idx}" aria-label="Preview ${escapeHtml(itemLabel)} from ${escapeHtml(section.title)}"`;
 
             return `
               <div class="showcase-slide">
-                <div class="case-card">
+                <div class="case-card case-card--media-only">
                   <div class="media-frame media-aspect-feed">
                     <button
                       type="button"
                       class="media-trigger"
-                      data-lightbox-gallery="${escapeHtml(galleryId)}"
-                      data-lightbox-index="${idx}"
-                      aria-label="Preview ${escapeHtml(itemLabel)} from ${escapeHtml(section.title)}"
+                      ${triggerAttrs}
                     >
                       <img
                         src="${escapeHtml(safeImg)}"
@@ -416,14 +600,6 @@ function renderArchiveSection(sections, container, revealController) {
                         decoding="async"
                       />
                     </button>
-                  </div>
-                  <div class="case-card-body">
-                    <div class="case-card-meta">
-                      <span class="text-caption">${escapeHtml(work.type)}</span>
-                    </div>
-                    <div class="case-card-footer">
-                      ${linkAction}
-                    </div>
                   </div>
                 </div>
               </div>
@@ -446,43 +622,60 @@ function renderArchiveSection(sections, container, revealController) {
                 ${formatRichTextHtml(section.description)}
               </div>
               <div class="archive-featured-controls">
-                <button
-                  type="button"
-                  class="btn btn-secondary btn-compact"
-                  data-lightbox-gallery="${escapeHtml(galleryId)}"
-                  data-lightbox-index="0"
-                >
-                  Open Gallery
-                </button>
-                <div class="showcase-controls">
+                <div class="spotlight-actions">
                   <button
                     type="button"
-                    class="btn-icon"
-                    data-scroll-track="${escapeHtml(trackId)}"
-                    data-scroll-dir="-1"
-                    aria-label="Scroll ${escapeHtml(section.title)} gallery left"
+                    class="btn btn-secondary btn-compact"
+                    data-lightbox-gallery="${escapeHtml(galleryId)}"
+                    data-lightbox-index="0"
                   >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-                    </svg>
+                    Open Gallery
                   </button>
                   <button
                     type="button"
-                    class="btn-icon"
-                    data-scroll-track="${escapeHtml(trackId)}"
-                    data-scroll-dir="1"
-                    aria-label="Scroll ${escapeHtml(section.title)} gallery right"
+                    class="btn btn-subtle btn-compact"
+                    data-open-case-study="${escapeHtml(section.id)}"
                   >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                    </svg>
+                    Case Study
                   </button>
                 </div>
               </div>
             </div>
             <div class="archive-featured-gallery">
-              <div class="showcase-track" id="${escapeHtml(trackId)}" tabindex="0" aria-label="${escapeHtml(section.title)} deliverables">
-                ${slidesHtml}
+              <div
+                class="showcase-carousel"
+                data-can-scroll-left="false"
+                data-can-scroll-right="false"
+              >
+                <button
+                  type="button"
+                  class="showcase-nav-btn showcase-nav-btn--prev"
+                  data-scroll-track="${escapeHtml(trackId)}"
+                  data-scroll-dir="-1"
+                  aria-label="Scroll ${escapeHtml(section.title)} gallery left"
+                  disabled
+                  aria-disabled="true"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                  </svg>
+                </button>
+                <div class="showcase-track" id="${escapeHtml(trackId)}" tabindex="0" aria-label="${escapeHtml(section.title)} deliverables">
+                  ${slidesHtml}
+                </div>
+                <button
+                  type="button"
+                  class="showcase-nav-btn showcase-nav-btn--next"
+                  data-scroll-track="${escapeHtml(trackId)}"
+                  data-scroll-dir="1"
+                  aria-label="Scroll ${escapeHtml(section.title)} gallery right"
+                  disabled
+                  aria-disabled="true"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
               </div>
             </div>
           </article>
@@ -491,6 +684,7 @@ function renderArchiveSection(sections, container, revealController) {
       .join("");
   }
 
+  let experimentalHtml = "";
   if (gridWorks.length > 0) {
     const expGalleryId = "experimental-archive";
     buildGalleryAndRegister(
@@ -576,25 +770,288 @@ function renderArchiveSection(sections, container, revealController) {
       })
       .join("");
 
-    html += `
+    const expColsWide =
+      gridWorks.length < 3
+        ? gridWorks.length
+        : Math.min(4, Math.max(3, gridWorks.length));
+
+    experimentalHtml = `
       <div class="archive-experimental-block">
         <div class="archive-experimental-header reveal">
           <p class="text-caption">Selected Studies &amp; Identity Systems</p>
           <h3 class="text-heading-sm">Experimental &amp; Identity Archive</h3>
         </div>
-        <div class="archive-asymmetric-grid">
+        <div class="archive-asymmetric-grid" style="--exp-cols-wide: ${expColsWide};">
           ${cardsHtml}
         </div>
       </div>
     `;
   }
 
-  container.innerHTML = html;
-  bindPortfolioInteractions(container);
-  if (revealController) revealController.observeNew(container);
+  if (experimentalContainer) {
+    container.innerHTML = clientHtml;
+    experimentalContainer.innerHTML = experimentalHtml;
+    bindPortfolioInteractions(container);
+    bindPortfolioInteractions(experimentalContainer);
+    if (revealController) {
+      revealController.observeNew(container);
+      revealController.observeNew(experimentalContainer);
+    }
+  } else {
+    container.innerHTML = `${clientHtml}${experimentalHtml}`;
+    bindPortfolioInteractions(container);
+    if (revealController) revealController.observeNew(container);
+  }
+}
+
+function renderCaseStudyContent(sectionId) {
+  const entry = caseStudyRegistry.get(sectionId);
+  const dialog = document.getElementById("case-study-dialog");
+  const titleEl = document.getElementById("case-study-title");
+  const kickerEl = document.getElementById("case-study-kicker");
+  const bodyEl = document.getElementById("case-study-body");
+  const counterEl = document.getElementById("case-study-counter");
+  const prevBtn = document.getElementById("case-study-prev");
+  const nextBtn = document.getElementById("case-study-next");
+  const galleryBtn = document.getElementById("case-study-gallery-btn");
+  if (!entry || !dialog || !bodyEl) return false;
+
+  const { section, displayTitle, client, role, galleryId, metrics } = entry;
+  const works = Array.isArray(section.works) ? section.works : [];
+  const uniqueFormats = Array.from(
+    new Set(works.map((w) => String(w.type || "").trim()).filter(Boolean)),
+  );
+  const uniqueCategories = Array.from(
+    new Set(works.map((w) => String(w.category || "").trim()).filter(Boolean)),
+  );
+  const scopeSummary =
+    uniqueFormats.length > 0 ? uniqueFormats.join(", ") : "Visual Campaign";
+  const categorySummary =
+    uniqueCategories.length > 0
+      ? uniqueCategories.join(", ")
+      : section.layout === "spotlight"
+        ? "Featured Campaign"
+        : "Client Campaign";
+
+  if (kickerEl) kickerEl.textContent = role || "Case Study";
+  if (titleEl) titleEl.textContent = displayTitle;
+
+  const totalStudies = caseStudyOrder.length;
+  const hasMultiple = totalStudies > 1;
+  if (counterEl) {
+    counterEl.textContent = `${activeCaseStudyIndex + 1} of ${totalStudies}`;
+  }
+  if (prevBtn) {
+    prevBtn.disabled = !hasMultiple;
+    prevBtn.setAttribute("aria-disabled", String(!hasMultiple));
+  }
+  if (nextBtn) {
+    nextBtn.disabled = !hasMultiple;
+    nextBtn.setAttribute("aria-disabled", String(!hasMultiple));
+  }
+  if (galleryBtn) {
+    galleryBtn.hidden = works.length === 0;
+    galleryBtn.setAttribute("data-cs-lightbox-gallery", galleryId);
+    galleryBtn.setAttribute("data-cs-lightbox-index", "0");
+  }
+
+  const descriptionHtml = formatRichTextHtml(section.description);
+  const hasBrief = Boolean(section.tagline || descriptionHtml);
+  const verifiedMetrics = Array.isArray(metrics) ? metrics.filter((m) => m.label || m.value) : [];
+
+  const thumbsHtml = works
+    .map((work, idx) => {
+      const safeImg = sanitizeUrl(work.image_url);
+      const label = work.title || work.type || `Artifact ${idx + 1}`;
+      return `
+        <button
+          type="button"
+          class="case-study-thumb-btn"
+          data-cs-lightbox-gallery="${escapeHtml(galleryId)}"
+          data-cs-lightbox-index="${idx}"
+          aria-label="Preview ${escapeHtml(label)}"
+        >
+          <img src="${escapeHtml(safeImg)}" alt="${escapeHtml(label)}" loading="lazy" decoding="async" />
+        </button>
+      `;
+    })
+    .join("");
+
+  let sectionNum = 1;
+  const nextSectionLabel = (heading) =>
+    `${String(sectionNum++).padStart(2, "0")}. ${heading}`;
+
+  const briefSectionHtml = hasBrief
+    ? `
+      <section class="case-study-section">
+        <p class="case-study-section-kicker">${escapeHtml(nextSectionLabel("Challenge & Brief"))}</p>
+        ${section.tagline ? `<h4 class="text-heading-sm">${escapeHtml(section.tagline)}</h4>` : ""}
+        ${descriptionHtml ? `<div class="text-body text-secondary ledger-description">${descriptionHtml}</div>` : ""}
+      </section>
+    `
+    : "";
+
+  const solutionSectionHtml =
+    works.length > 0
+      ? `
+        <section class="case-study-section">
+          <p class="case-study-section-kicker">${escapeHtml(nextSectionLabel("Solution & Deliverables"))}</p>
+          <p class="text-body-sm text-secondary">
+            ${works.length} ${works.length === 1 ? "deliverable" : "deliverables"} produced across ${escapeHtml(scopeSummary)}.
+          </p>
+          <div class="case-study-deliverables-grid">${thumbsHtml}</div>
+        </section>
+      `
+      : "";
+
+  const impactSectionHtml =
+    verifiedMetrics.length > 0
+      ? `
+        <section class="case-study-section">
+          <p class="case-study-section-kicker">${escapeHtml(nextSectionLabel("Impact"))}</p>
+          <div class="case-study-metrics-grid">
+            ${verifiedMetrics
+              .map(
+                (m) => `
+              <div class="case-study-metric-box">
+                <span class="case-study-metric-val">${escapeHtml(m.value)}</span>
+                <span class="text-caption">${escapeHtml(m.label)}</span>
+              </div>
+            `,
+              )
+              .join("")}
+          </div>
+        </section>
+      `
+      : "";
+
+  bodyEl.innerHTML = `
+    <aside class="case-study-sidebar" aria-label="Project metadata">
+      <dl class="case-study-meta-list">
+        <div class="case-study-meta-item">
+          <dt class="case-study-meta-label">Category</dt>
+          <dd class="case-study-meta-value">${escapeHtml(categorySummary)}</dd>
+        </div>
+        <div class="case-study-meta-item">
+          <dt class="case-study-meta-label">Client</dt>
+          <dd class="case-study-meta-value">${escapeHtml(client)}</dd>
+        </div>
+        <div class="case-study-meta-item">
+          <dt class="case-study-meta-label">Role</dt>
+          <dd class="case-study-meta-value">${escapeHtml(role)}</dd>
+        </div>
+        <div class="case-study-meta-item">
+          <dt class="case-study-meta-label">Deliverables</dt>
+          <dd class="case-study-meta-value">${works.length} ${works.length === 1 ? "artifact" : "artifacts"}</dd>
+        </div>
+        <div class="case-study-meta-item">
+          <dt class="case-study-meta-label">Scope</dt>
+          <dd class="case-study-meta-value">${escapeHtml(scopeSummary)}</dd>
+        </div>
+      </dl>
+    </aside>
+
+    <div class="case-study-main">
+      ${briefSectionHtml}
+      ${solutionSectionHtml}
+      ${impactSectionHtml}
+    </div>
+  `;
+
+  bodyEl.scrollTop = 0;
+  const mainPane = bodyEl.querySelector(".case-study-main");
+  if (mainPane) mainPane.scrollTop = 0;
+
+  bodyEl.querySelectorAll("[data-cs-lightbox-gallery]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetGallery = btn.getAttribute("data-cs-lightbox-gallery");
+      const targetIdx = Number.parseInt(
+        btn.getAttribute("data-cs-lightbox-index") || "0",
+        10,
+      );
+      closeModalDialog(dialog);
+      if (dialog.open) {
+        dialog.addEventListener(
+          "close",
+          () => openLightbox(targetGallery, targetIdx, activeCaseStudyTrigger),
+          { once: true },
+        );
+      } else {
+        openLightbox(targetGallery, targetIdx, activeCaseStudyTrigger);
+      }
+    });
+  });
+
+  return true;
+}
+
+function stepCaseStudy(delta) {
+  if (caseStudyOrder.length <= 1) return;
+  activeCaseStudyIndex =
+    (activeCaseStudyIndex + delta + caseStudyOrder.length) %
+    caseStudyOrder.length;
+  renderCaseStudyContent(caseStudyOrder[activeCaseStudyIndex]);
+}
+
+function bindCaseStudyDialogControls() {
+  if (caseStudyNavBound) return;
+  caseStudyNavBound = true;
+
+  const dialog = document.getElementById("case-study-dialog");
+  const prevBtn = document.getElementById("case-study-prev");
+  const nextBtn = document.getElementById("case-study-next");
+  const galleryBtn = document.getElementById("case-study-gallery-btn");
+
+  prevBtn?.addEventListener("click", () => stepCaseStudy(-1));
+  nextBtn?.addEventListener("click", () => stepCaseStudy(1));
+
+  galleryBtn?.addEventListener("click", () => {
+    const targetGallery = galleryBtn.getAttribute("data-cs-lightbox-gallery");
+    if (!targetGallery || !dialog) return;
+    closeModalDialog(dialog);
+    if (dialog.open) {
+      dialog.addEventListener(
+        "close",
+        () => openLightbox(targetGallery, 0, activeCaseStudyTrigger),
+        { once: true },
+      );
+    } else {
+      openLightbox(targetGallery, 0, activeCaseStudyTrigger);
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (!dialog || !dialog.open) return;
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      stepCaseStudy(-1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      stepCaseStudy(1);
+    }
+  });
+}
+
+function openCaseStudyModal(sectionId, triggerEl = document.activeElement) {
+  const dialog = document.getElementById("case-study-dialog");
+  const idx = caseStudyOrder.indexOf(sectionId);
+  if (!dialog || idx === -1) return;
+
+  bindCaseStudyDialogControls();
+  activeCaseStudyIndex = idx;
+  activeCaseStudyTrigger = triggerEl;
+  if (!renderCaseStudyContent(sectionId)) return;
+  openModalDialog(dialog, triggerEl);
 }
 
 function bindPortfolioInteractions(scope) {
+  scope.querySelectorAll("[data-open-case-study]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sectionId = btn.getAttribute("data-open-case-study");
+      if (sectionId) openCaseStudyModal(sectionId, btn);
+    });
+  });
+
   scope.querySelectorAll("[data-lightbox-gallery]").forEach((trigger) => {
     trigger.addEventListener("click", () => {
       const galleryId = trigger.getAttribute("data-lightbox-gallery");
@@ -627,21 +1084,68 @@ function bindPortfolioInteractions(scope) {
       track.scrollBy({ left: direction * step, behavior: "smooth" });
     });
   });
+
+  // Sync carousel edge fade states and floating arrow disabled states on scroll and resize.
+  scope.querySelectorAll(".showcase-carousel").forEach((carousel) => {
+    const track = carousel.querySelector(".showcase-track");
+    if (!track) return;
+    const prevBtn = carousel.querySelector(".showcase-nav-btn--prev");
+    const nextBtn = carousel.querySelector(".showcase-nav-btn--next");
+    let rafPending = false;
+
+    const syncCarouselState = () => {
+      rafPending = false;
+      const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+      const canLeft = track.scrollLeft > 2;
+      const canRight = maxScroll > 2 && track.scrollLeft < maxScroll - 2;
+
+      carousel.setAttribute("data-can-scroll-left", String(canLeft));
+      carousel.setAttribute("data-can-scroll-right", String(canRight));
+
+      if (prevBtn) {
+        prevBtn.disabled = !canLeft;
+        prevBtn.setAttribute("aria-disabled", String(!canLeft));
+      }
+      if (nextBtn) {
+        nextBtn.disabled = !canRight;
+        nextBtn.setAttribute("aria-disabled", String(!canRight));
+      }
+    };
+
+    const scheduleSync = () => {
+      if (rafPending) return;
+      rafPending = true;
+      window.requestAnimationFrame(syncCarouselState);
+    };
+
+    track.addEventListener("scroll", scheduleSync, { passive: true });
+    if ("ResizeObserver" in window) {
+      const ro = new ResizeObserver(scheduleSync);
+      ro.observe(track);
+    } else {
+      window.addEventListener("resize", scheduleSync, { passive: true });
+    }
+    window.requestAnimationFrame(syncCarouselState);
+  });
 }
 
 export async function initPortfolio(revealController) {
   const spotlightContainer = document.getElementById("spotlight-container");
   const archiveContainer = document.getElementById("archive-container");
+  const experimentalContainer = document.getElementById(
+    "archive-experimental-container",
+  );
 
   async function loadAndRender(forceRefresh = false) {
     renderLoadingState(spotlightContainer, {
-      title: "Loading flagship campaign case studies",
+      title: "Loading featured campaign case studies",
       count: 2,
     });
     renderLoadingState(archiveContainer, {
       title: "Loading client and experimental work archive",
       count: 3,
     });
+    if (experimentalContainer) experimentalContainer.innerHTML = "";
 
     try {
       const sections = await fetchPortfolioData(forceRefresh);
@@ -654,15 +1158,23 @@ export async function initPortfolio(revealController) {
           title: "No archive items available",
           message: "Client and experimental projects will appear here once published.",
         });
+        if (experimentalContainer) experimentalContainer.innerHTML = "";
         return;
       }
 
+      caseStudyRegistry.clear();
+      caseStudyOrder = [];
       renderSpotlightSection(sections, spotlightContainer, revealController);
-      renderArchiveSection(sections, archiveContainer, revealController);
+      renderArchiveSection(
+        sections,
+        archiveContainer,
+        experimentalContainer,
+        revealController,
+      );
     } catch (error) {
       const retry = () => loadAndRender(true);
       renderErrorState(spotlightContainer, {
-        title: "Unable to load flagship campaign spotlight",
+        title: "Unable to load featured campaigns",
         message: error?.message || "Please check your connection and try again.",
         onRetry: retry,
       });
@@ -671,6 +1183,7 @@ export async function initPortfolio(revealController) {
         message: error?.message || "Please check your connection and try again.",
         onRetry: retry,
       });
+      if (experimentalContainer) experimentalContainer.innerHTML = "";
     }
   }
 
