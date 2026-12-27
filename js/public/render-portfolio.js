@@ -687,6 +687,7 @@ function renderArchiveSection(
                       <img
                         src="${escapeHtml(safeImg)}"
                         alt="${escapeHtml(itemLabel)} for ${escapeHtml(section.title)}"
+                        draggable="false"
                         loading="lazy"
                         decoding="async"
                       />
@@ -967,6 +968,84 @@ function bindPortfolioInteractions(scope) {
       window.addEventListener("resize", scheduleSync, { passive: true });
     }
     window.requestAnimationFrame(syncCarouselState);
+
+    // Primary left-mouse drag scrolling for desktop carousels while leaving touch swipe native.
+    const DRAG_THRESHOLD = 6;
+    let isPointerDown = false;
+    let hasDragged = false;
+    let suppressNextClick = false;
+    let activePointerId = null;
+    let startX = 0;
+    let startScrollLeft = 0;
+
+    track.addEventListener("dragstart", (event) => {
+      event.preventDefault();
+    });
+
+    track.addEventListener(
+      "click",
+      (event) => {
+        if (!suppressNextClick) return;
+        suppressNextClick = false;
+        event.preventDefault();
+        event.stopPropagation();
+      },
+      true,
+    );
+
+    const finishDrag = () => {
+      if (!isPointerDown) return;
+      const didDrag = hasDragged;
+      isPointerDown = false;
+      hasDragged = false;
+      activePointerId = null;
+      track.classList.remove("is-dragging");
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+      window.removeEventListener("blur", finishDrag);
+
+      if (didDrag) {
+        suppressNextClick = true;
+        window.setTimeout(() => {
+          suppressNextClick = false;
+        }, 0);
+      }
+    };
+
+    const onPointerMove = (event) => {
+      if (!isPointerDown || event.pointerId !== activePointerId) return;
+      const deltaX = event.clientX - startX;
+      if (!hasDragged && Math.abs(deltaX) > DRAG_THRESHOLD) {
+        hasDragged = true;
+        track.classList.add("is-dragging");
+      }
+      if (hasDragged) {
+        track.scrollLeft = startScrollLeft - deltaX;
+      }
+    };
+
+    const onPointerUp = (event) => {
+      if (activePointerId !== null && event.pointerId !== activePointerId) return;
+      finishDrag();
+    };
+
+    track.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "mouse" || event.button !== 0) return;
+      if (track.scrollWidth <= track.clientWidth + 2) return;
+
+      isPointerDown = true;
+      hasDragged = false;
+      suppressNextClick = false;
+      activePointerId = event.pointerId;
+      startX = event.clientX;
+      startScrollLeft = track.scrollLeft;
+
+      window.addEventListener("pointermove", onPointerMove);
+      window.addEventListener("pointerup", onPointerUp);
+      window.addEventListener("pointercancel", onPointerUp);
+      window.addEventListener("blur", finishDrag);
+    });
   });
 }
 

@@ -556,6 +556,32 @@ hr.hairline {
   min-width: 0;
 }
 
+.showcase-track img {
+  -webkit-user-drag: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .showcase-carousel[data-can-scroll-left="true"] .showcase-track,
+  .showcase-carousel[data-can-scroll-right="true"] .showcase-track,
+  .showcase-carousel[data-can-scroll-left="true"] .showcase-track .media-trigger,
+  .showcase-carousel[data-can-scroll-right="true"] .showcase-track .media-trigger {
+    cursor: grab;
+  }
+}
+
+.showcase-track.is-dragging {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.showcase-carousel .showcase-track.is-dragging,
+.showcase-carousel .showcase-track.is-dragging .media-trigger,
+.showcase-carousel .showcase-track.is-dragging * {
+  cursor: grabbing;
+}
+
 /* Form controls use 12px radius, >= 3:1 border contrast, and 2px terracotta focus ring. */
 .form-stack {
   display: flex;
@@ -761,7 +787,8 @@ hr.hairline {
 
 .modal-dialog--dark {
   width: min(92vw, 960px);
-  max-height: 92vh;
+  height: min(90dvh, 840px);
+  max-height: 92dvh;
   background-color: var(--color-surface-dark);
   color: var(--color-ink-on-dark);
   border-color: var(--color-border-dark);
@@ -773,6 +800,13 @@ hr.hairline {
   --ink-muted-current: var(--color-ink-on-dark-muted);
   --border-current: var(--color-border-dark);
   --border-control-current: var(--color-border-control-dark);
+}
+
+@media (max-width: 640px) {
+  .modal-dialog--dark {
+    height: min(86dvh, 680px);
+    max-height: 90dvh;
+  }
 }
 
 .modal-header {
@@ -807,17 +841,24 @@ hr.hairline {
 }
 
 .modal-body--media {
+  flex: 1 1 0;
+  min-height: 0;
   padding: var(--space-4);
   display: flex;
   align-items: center;
   justify-content: center;
   background-color: var(--color-surface-black);
-  min-height: min(70dvh, 640px);
+  overflow: hidden;
 }
 
 .modal-body--media img {
-  max-height: 75dvh;
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
   width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
   object-fit: contain;
 }
 
