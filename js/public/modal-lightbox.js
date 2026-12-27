@@ -178,22 +178,17 @@ function shouldUsePdfFallbackView() {
 
 function showDocumentFallbackState() {
   const embedWrap = document.getElementById("document-embed-wrap");
-  const objectEl = document.getElementById("document-object");
   const frame = document.getElementById("document-frame");
   const fallbackCard = document.getElementById("document-fallback-card");
   const inlineBar = document.getElementById("document-inline-bar");
 
   if (embedWrap) embedWrap.hidden = true;
-  if (objectEl) {
-    objectEl.removeAttribute("data");
-    objectEl.removeAttribute("type");
-  }
   if (frame) frame.src = "about:blank";
   if (fallbackCard) fallbackCard.hidden = false;
   if (inlineBar) inlineBar.hidden = true;
 }
 
-// Opens dialog before binding <object> data; uses a dedicated fallback view on Safari/iOS to avoid "No preview available".
+// Opens dialog before binding iframe src so CSP object-src 'none' stays clean; Safari/iOS uses fallback card.
 export function openDocumentModal(
   url,
   title = "Document Preview",
@@ -201,7 +196,6 @@ export function openDocumentModal(
 ) {
   const dialog = document.getElementById("document-dialog");
   const embedWrap = document.getElementById("document-embed-wrap");
-  const objectEl = document.getElementById("document-object");
   const frame = document.getElementById("document-frame");
   const titleEl = document.getElementById("document-title");
   const downloadLink = document.getElementById("document-download-link");
@@ -239,10 +233,6 @@ export function openDocumentModal(
     if (embedWrap) embedWrap.hidden = false;
     if (fallbackCard) fallbackCard.hidden = true;
     if (inlineBar) inlineBar.hidden = false;
-    if (objectEl) {
-      objectEl.removeAttribute("data");
-      objectEl.removeAttribute("type");
-    }
     frame.src = previewUrl;
     return;
   }
@@ -259,12 +249,7 @@ export function openDocumentModal(
   if (embedWrap) embedWrap.hidden = false;
   if (fallbackCard) fallbackCard.hidden = true;
   if (inlineBar) inlineBar.hidden = false;
-
   frame.src = viewerUrl;
-  if (objectEl) {
-    objectEl.setAttribute("type", "application/pdf");
-    objectEl.setAttribute("data", viewerUrl);
-  }
 }
 
 export function openResumeModal(triggerEl = document.activeElement) {
@@ -334,17 +319,11 @@ export function initModals() {
   });
 
   if (documentDialog) {
-    const objectEl = document.getElementById("document-object");
-    objectEl?.addEventListener("error", () => {
-      if (documentDialog.open) showDocumentFallbackState();
-    });
-
     documentDialog.addEventListener("close", () => {
       const embedWrap = document.getElementById("document-embed-wrap");
       const frame = document.getElementById("document-frame");
       const fallbackCard = document.getElementById("document-fallback-card");
       const inlineBar = document.getElementById("document-inline-bar");
-      if (objectEl) objectEl.removeAttribute("data");
       if (frame) frame.src = "about:blank";
       if (embedWrap) embedWrap.hidden = false;
       if (fallbackCard) fallbackCard.hidden = true;
