@@ -6,8 +6,113 @@ import { initProfile } from "./render-profile.js";
 
 let activeLenis = null;
 let modalStateListener = null;
+let activeRafScrollCancel = null;
+let isProgrammaticScrolling = false;
+
+const SCROLL_CANCEL_KEYS = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+  " ",
+  "Spacebar",
+]);
+
+function cancelActiveRafScroll() {
+  if (activeRafScrollCancel) {
+    activeRafScrollCancel();
+    activeRafScrollCancel = null;
+  }
+}
+
+function scrollToInstantY(top) {
+  try {
+    window.scrollTo({ top, behavior: "instant" });
+  } catch {
+    window.scrollTo(0, top);
+  }
+}
+
+// Smoothly scrolls to an in-page target across OS motion settings, cancelling immediately on user input.
+function smoothScrollToTarget(targetEl, { duration = 560, offset = 0 } = {}) {
+  if (!targetEl) return;
+  cancelActiveRafScroll();
+
+  if (activeLenis) {
+    activeLenis.scrollTo(targetEl, { offset, duration: 0.9 });
+    return;
+  }
+
+  const rootEl = document.documentElement;
+  const startY = window.scrollY || rootEl.scrollTop || 0;
+  const scrollMarginTop =
+    Number.parseFloat(window.getComputedStyle(targetEl).scrollMarginTop) || 0;
+  const maxScrollY = Math.max(0, rootEl.scrollHeight - window.innerHeight);
+  const targetY = Math.max(
+    0,
+    Math.min(
+      maxScrollY,
+      targetEl.getBoundingClientRect().top + startY - scrollMarginTop + offset,
+    ),
+  );
+  const deltaY = targetY - startY;
+
+  if (Math.abs(deltaY) < 1) return;
+
+  let rafId = 0;
+  let stopped = false;
+  const startTime = performance.now();
+  isProgrammaticScrolling = true;
+
+  function cleanup() {
+    if (stopped) return;
+    stopped = true;
+    isProgrammaticScrolling = false;
+    if (rafId) window.cancelAnimationFrame(rafId);
+    window.removeEventListener("touchstart", handleCancel);
+    window.removeEventListener("wheel", handleCancel);
+    window.removeEventListener("keydown", handleKeyCancel);
+    if (activeRafScrollCancel === cleanup) {
+      activeRafScrollCancel = null;
+    }
+  }
+
+  function handleCancel() {
+    cleanup();
+  }
+
+  function handleKeyCancel(event) {
+    if (SCROLL_CANCEL_KEYS.has(event.key) || event.code === "Space") {
+      cleanup();
+    }
+  }
+
+  activeRafScrollCancel = cleanup;
+  window.addEventListener("touchstart", handleCancel, { passive: true });
+  window.addEventListener("wheel", handleCancel, { passive: true });
+  window.addEventListener("keydown", handleKeyCancel);
+
+  function step(now) {
+    if (stopped) return;
+    const elapsed = now - startTime;
+    const progress = Math.min(1, elapsed / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    scrollToInstantY(startY + deltaY * eased);
+
+    if (progress < 1) {
+      rafId = window.requestAnimationFrame(step);
+    } else {
+      cleanup();
+    }
+  }
+
+  rafId = window.requestAnimationFrame(step);
+}
 
 function destroyDesktopLenis() {
+  cancelActiveRafScroll();
   if (modalStateListener) {
     document.removeEventListener("ft:modal-state", modalStateListener);
     modalStateListener = null;
@@ -109,21 +214,14 @@ function initScrollEffects(reducedMotionQuery) {
   return scheduleScrollSync;
 }
 
-// Load Lenis lazily on fine-pointer desktops only; touch and reduced-motion stay native.
-async function initDesktopLenis(scheduleScrollSync, reducedMotionQuery) {
+// Load Lenis lazily on fine-pointer desktops regardless of OS animation flags; touch inertia stays native.
+async function initDesktopLenis(scheduleScrollSync) {
   if (activeLenis) return;
-
-  const finePointer = window.matchMedia(
-    "(pointer: fine) and (hover: hover)",
-  ).matches;
-  const hasTouch =
-    navigator.maxTouchPoints > 0 || "ontouchstart" in window;
-
-  if (reducedMotionQuery.matches || !finePointer || hasTouch) return;
+  if (!window.matchMedia("(pointer: fine)").matches) return;
 
   try {
     const { default: Lenis } = await import("../vendor/lenis.js");
-    if (reducedMotionQuery.matches) return;
+    if (activeLenis) return;
 
     activeLenis = new Lenis({
       lerp: 0.1,
@@ -131,6 +229,7 @@ async function initDesktopLenis(scheduleScrollSync, reducedMotionQuery) {
       syncTouch: false,
       allowNestedScroll: true,
       autoRaf: true,
+      respectReducedMotion: false,
       prevent: (node) =>
         Boolean(node.closest("dialog, [data-lenis-prevent]")),
     });
@@ -148,7 +247,7 @@ async function initDesktopLenis(scheduleScrollSync, reducedMotionQuery) {
   }
 }
 
-function initNavigation(reducedMotionQuery) {
+function initNavigation() {
   const navLinksContainer = document.querySelector(".nav-links");
   const navIndicator = navLinksContainer?.querySelector(".nav-indicator");
   const mobileNav = document.querySelector(".mobile-bottom-nav");
@@ -362,9 +461,7 @@ function initNavigation(reducedMotionQuery) {
         if (href) {
           setActiveSection(href);
           if (section) {
-            section.scrollIntoView({
-              behavior: reducedMotionQuery?.matches ? "auto" : "smooth",
-            });
+            smoothScrollToTarget(section, { offset: 0 });
             window.history.replaceState(null, "", href);
           }
         }
@@ -454,19 +551,21 @@ function initNavigation(reducedMotionQuery) {
   anchorLinks.forEach((link) => {
     link.addEventListener("click", (event) => {
       const href = link.getAttribute("href");
-      const target = href ? document.querySelector(href) : null;
+      if (!href || href === "#main-content") return;
+      const target = document.querySelector(href);
       if (!target) return;
+
+      event.preventDefault();
 
       if (desktopNavLinks.some((nav) => nav.getAttribute("href") === href)) {
         pointerTargetLink = null;
         setActiveSection(href);
       }
 
-      if (!activeLenis || href === "#main-content") return;
-
-      event.preventDefault();
-      activeLenis.scrollTo(target, { offset: -80 });
-      window.history.pushState(null, "", href);
+      const isDesktop = window.innerWidth >= 860;
+      const offset = isDesktop && href !== "#about" ? -80 : 0;
+      smoothScrollToTarget(target, { offset });
+      window.history.replaceState(null, "", href);
     });
   });
 
@@ -478,7 +577,13 @@ function initNavigation(reducedMotionQuery) {
     const navObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (!entry.isIntersecting || isMobileDragging) return;
+          if (
+            !entry.isIntersecting ||
+            isMobileDragging ||
+            isProgrammaticScrolling
+          ) {
+            return;
+          }
           setActiveSection(`#${entry.target.id}`);
         });
       },
@@ -490,26 +595,25 @@ function initNavigation(reducedMotionQuery) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  document.documentElement.classList.add("has-custom-smooth-scroll");
   const reducedMotionQuery = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   );
   const revealController = initScrollReveal(document);
   const scheduleScrollSync = initScrollEffects(reducedMotionQuery);
-  initDesktopLenis(scheduleScrollSync, reducedMotionQuery);
+  initDesktopLenis(scheduleScrollSync);
 
   const handleReducedMotionChange = (event) => {
     if (event.matches) {
-      destroyDesktopLenis();
       document.documentElement.style.removeProperty("--scroll-progress");
     } else {
-      initDesktopLenis(scheduleScrollSync, reducedMotionQuery);
       scheduleScrollSync();
     }
   };
   reducedMotionQuery.addEventListener?.("change", handleReducedMotionChange);
   window.addEventListener("pagehide", destroyDesktopLenis);
 
-  initNavigation(reducedMotionQuery);
+  initNavigation();
   initModals();
   initContactForm();
   initPortfolio(revealController);

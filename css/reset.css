@@ -58,8 +58,9 @@ html.lenis body {
 }
 
 html.lenis,
-html.lenis-smooth {
-  scroll-behavior: auto;
+html.lenis-smooth,
+html.has-custom-smooth-scroll {
+  scroll-behavior: auto !important;
 }
 
 body {
