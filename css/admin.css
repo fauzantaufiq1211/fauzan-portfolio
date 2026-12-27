@@ -1017,6 +1017,62 @@ button.stat-panel:hover {
   align-items: center;
 }
 
+.badge-pair-field {
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  background-color: var(--color-canvas-light);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.badge-pair-field > legend.form-label {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: var(--space-1);
+}
+
+.badge-pair-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  clear: both;
+}
+
+.badge-pair-col,
+.badge-pair-custom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.badge-pair-sublabel {
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-secondary);
+}
+
+.badge-pair-hint-error {
+  color: var(--color-status-error);
+  clear: both;
+}
+
+.badge-pair-field .form-select,
+.badge-pair-field .form-input {
+  min-height: var(--tap-target-min);
+  width: 100%;
+  border: 1px solid var(--color-border-control-light);
+}
+
+.badge-pair-field .form-select:focus-visible,
+.badge-pair-field .form-input:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
 .icon-upload-url-row {
   display: flex;
   align-items: center;
@@ -1045,7 +1101,8 @@ button.stat-panel:hover {
 }
 
 @media (max-width: 480px) {
-  .period-picker-grid {
+  .period-picker-grid,
+  .badge-pair-grid {
     grid-template-columns: 1fr;
   }
 }

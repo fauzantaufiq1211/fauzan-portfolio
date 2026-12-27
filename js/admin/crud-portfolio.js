@@ -428,7 +428,12 @@ export async function loadPortfolioSections({
                 <h3 class="text-heading-sm">${escapeHtml(getSectionDisplayTitle(section))}</h3>
                 <span class="tag-chip ${section.layout === "spotlight" ? "tag-chip--accent" : ""}">${escapeHtml(section.layout || "slider")}</span>
                 <span class="tag-chip">ID: ${escapeHtml(section.id)}</span>
-                ${section.badge ? `<span class="tag-chip">${escapeHtml(normalizeDashes(section.badge).trim())}</span>` : ""}
+                ${String(section.badge || "")
+                  .split("|")
+                  .map((part) => normalizeDashes(part).trim())
+                  .filter(Boolean)
+                  .map((chip) => `<span class="tag-chip">${escapeHtml(chip)}</span>`)
+                  .join("")}
                 ${Array.isArray(section.metrics) && section.metrics.length > 0 ? `<span class="tag-chip">${section.metrics.length} Metrics</span>` : ""}
               </div>
               ${section.tagline ? `<p class="text-body-sm"><strong>${escapeHtml(normalizeDashes(section.tagline))}</strong></p>` : ""}

@@ -11,8 +11,77 @@ import {
 } from "../utils/dom.js";
 
 let experienceCache = [];
+let experienceCompaniesCache = [];
+let experienceCompaniesLoaded = false;
+let experienceCompaniesPromise = null;
 let educationCache = [];
 let competenciesCache = [];
+
+function extractUniqueCompanies(records) {
+  const seen = new Set();
+  const companies = [];
+  const sorted = [...(records || [])].sort(
+    (a, b) => (a?.sort_order ?? 0) - (b?.sort_order ?? 0),
+  );
+  sorted.forEach((row) => {
+    const clean = normalizeDashes(row?.company || "").trim();
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    companies.push(clean);
+  });
+  return companies;
+}
+
+export function getExperienceCompanies() {
+  if (experienceCompaniesCache.length > 0 || experienceCompaniesLoaded) {
+    return [...experienceCompaniesCache];
+  }
+  return extractUniqueCompanies(experienceCache);
+}
+
+export function invalidateExperienceCompaniesCache() {
+  experienceCompaniesLoaded = false;
+  experienceCompaniesPromise = null;
+}
+
+export async function ensureExperienceCompaniesLoaded(forceRefresh = false) {
+  if (!forceRefresh && experienceCompaniesLoaded) {
+    return { companies: [...experienceCompaniesCache], error: null };
+  }
+
+  if (!forceRefresh && experienceCompaniesPromise) {
+    return experienceCompaniesPromise;
+  }
+
+  const request = (async () => {
+    try {
+      const { data, error } = await supabase
+        .from(DB_TABLES.EXPERIENCE)
+        .select("company, sort_order")
+        .order("sort_order", { ascending: true });
+
+      if (error) throw error;
+
+      experienceCompaniesCache = extractUniqueCompanies(data || []);
+      experienceCompaniesLoaded = true;
+      return { companies: [...experienceCompaniesCache], error: null };
+    } catch (error) {
+      return {
+        companies: [...experienceCompaniesCache],
+        error: error || new Error("Unable to load companies from Experience."),
+      };
+    } finally {
+      if (experienceCompaniesPromise === request) {
+        experienceCompaniesPromise = null;
+      }
+    }
+  })();
+
+  experienceCompaniesPromise = request;
+  return request;
+}
 
 export async function loadAdminExperience({
   openFormModal,
@@ -37,6 +106,8 @@ export async function loadAdminExperience({
     if (error) throw error;
 
     experienceCache = data || [];
+    experienceCompaniesCache = extractUniqueCompanies(experienceCache);
+    experienceCompaniesLoaded = true;
     if (experienceCache.length === 0) {
       renderEmptyState(container, {
         title: "No work experience records yet",
@@ -112,6 +183,7 @@ export async function loadAdminExperience({
                 showToast?.(`Delete failed: ${delErr.message}`, "error");
                 return;
               }
+              invalidateExperienceCompaniesCache();
               showToast?.("Experience record deleted.");
               await loadAdminExperience({
                 openFormModal,

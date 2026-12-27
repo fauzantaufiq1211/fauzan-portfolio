@@ -404,6 +404,22 @@ function buildGalleryAndRegister(galleryId, sectionTitle, works) {
   return galleryItems;
 }
 
+export function parseBadgeChips(rawBadge) {
+  const seen = new Set();
+  const chips = [];
+  String(rawBadge || "")
+    .split("|")
+    .map((part) => normalizeDashes(part).trim())
+    .filter(Boolean)
+    .forEach((chip) => {
+      const key = chip.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      chips.push(chip);
+    });
+  return chips;
+}
+
 export function isSpotlightSection(section) {
   if (!section) return false;
   if (section.layout === "spotlight") return true;
@@ -430,16 +446,21 @@ function renderSpotlightSection(sections, container, revealController) {
       const fallbackMeta = SPOTLIGHT_META[section.id] || null;
       const displayTitle =
         section.title || fallbackMeta?.title || "Featured Campaign";
-      const roleLabel = section.badge || fallbackMeta?.role || "";
-      const metaChipsHtml = [
-        fallbackMeta?.client
-          ? `<span class="tag-chip">${escapeHtml(fallbackMeta.client)}</span>`
-          : "",
-        roleLabel
-          ? `<span class="tag-chip">${escapeHtml(roleLabel)}</span>`
-          : "",
-      ]
-        .filter(Boolean)
+      const badgeChips = parseBadgeChips(section.badge);
+      if (badgeChips.length === 0 && fallbackMeta?.role) {
+        badgeChips.push(fallbackMeta.role);
+      }
+      if (
+        LEGACY_SPOTLIGHT_IDS.has(section.id) &&
+        fallbackMeta?.client &&
+        !badgeChips.some(
+          (chip) => chip.toLowerCase() === fallbackMeta.client.toLowerCase(),
+        )
+      ) {
+        badgeChips.unshift(fallbackMeta.client);
+      }
+      const metaChipsHtml = badgeChips
+        .map((chip) => `<span class="tag-chip">${escapeHtml(chip)}</span>`)
         .join("");
       const galleryId = `spotlight-${section.id}`;
       buildGalleryAndRegister(galleryId, displayTitle, section.works);
@@ -677,11 +698,15 @@ function renderArchiveSection(
           })
           .join("");
 
+        const archiveBadgeChipsHtml = parseBadgeChips(section.badge)
+          .map((chip) => `<span class="tag-chip">${escapeHtml(chip)}</span>`)
+          .join("");
+
         return `
           <article class="archive-featured-block reveal">
             <div class="archive-featured-info">
               <div class="spotlight-meta">
-                ${section.badge ? `<span class="tag-chip">${escapeHtml(section.badge)}</span>` : ""}
+                ${archiveBadgeChipsHtml}
                 <span class="tag-chip">${section.works.length} Deliverables</span>
               </div>
               <div>

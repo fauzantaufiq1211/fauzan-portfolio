@@ -24,6 +24,9 @@ import {
   uploadPortfolioWebP,
 } from "./crud-portfolio.js";
 import {
+  ensureExperienceCompaniesLoaded,
+  getExperienceCompanies,
+  invalidateExperienceCompaniesCache,
   loadAdminCompetencies,
   loadAdminEducation,
   loadAdminExperience,
@@ -49,6 +52,7 @@ import {
 let currentTab = "overview";
 let clockTimer = null;
 let activeModalConfig = null;
+let activeModalRequestId = 0;
 let pendingConfirmAction = null;
 const activeFieldCleanups = [];
 
@@ -246,6 +250,77 @@ export function serializePeriodSelection({
   return { value: `${startLabel} - ${endLabel}`, error: null };
 }
 
+const CUSTOM_AGENCY_VALUE = "__custom__";
+
+export function parseBadgePairValue(rawBadge, companies = []) {
+  const companyList = Array.isArray(companies) ? companies : [];
+  const parts = String(rawBadge || "")
+    .split("|")
+    .map((part) => normalizeDashes(part).trim())
+    .filter(Boolean);
+
+  if (parts.length === 0) {
+    return { agencySelect: "", customAgency: "", role: "" };
+  }
+
+  if (parts.length === 1) {
+    const matchedCompany = companyList.find(
+      (company) => company.toLowerCase() === parts[0].toLowerCase(),
+    );
+    if (matchedCompany) {
+      return { agencySelect: matchedCompany, customAgency: "", role: "" };
+    }
+    return { agencySelect: "", customAgency: "", role: parts[0] };
+  }
+
+  const agencyRaw = parts[0];
+  const roleRaw = parts.slice(1).join(" - ");
+  const matchedCompany = companyList.find(
+    (company) => company.toLowerCase() === agencyRaw.toLowerCase(),
+  );
+  if (matchedCompany) {
+    return { agencySelect: matchedCompany, customAgency: "", role: roleRaw };
+  }
+  return {
+    agencySelect: CUSTOM_AGENCY_VALUE,
+    customAgency: agencyRaw,
+    role: roleRaw,
+  };
+}
+
+export function serializeBadgePairSelection({
+  agencySelect,
+  customAgency,
+  role,
+}) {
+  const selected = String(agencySelect || "").trim();
+  const cleanCustom = String(customAgency || "")
+    .replace(/\s*\|+\s*/g, " ")
+    .trim();
+
+  if (selected === CUSTOM_AGENCY_VALUE && !cleanCustom) {
+    return {
+      value: null,
+      error: "Enter a custom agency/company name or choose None.",
+    };
+  }
+
+  const cleanAgency = (
+    selected === CUSTOM_AGENCY_VALUE ? cleanCustom : selected
+  )
+    .replace(/\s*\|+\s*/g, " ")
+    .trim();
+  const cleanRole = String(role || "")
+    .replace(/\s*\|+\s*/g, " ")
+    .trim();
+
+  const parts = [cleanAgency, cleanRole].filter(Boolean);
+  return {
+    value: parts.length > 0 ? parts.join(" | ") : null,
+    error: null,
+  };
+}
+
 function buildYearOptionsList(...extraYears) {
   const maxYear = new Date().getFullYear() + 1;
   const years = new Set();
@@ -294,8 +369,8 @@ const FORM_SCHEMAS = {
       },
       {
         key: "badge",
-        label: "Engagement Role Badge",
-        type: "text",
+        label: "Agency / Company & Role Badge",
+        type: "badge_pair",
         placeholder: "e.g. On-site Staff or Remote Freelance",
       },
       {
@@ -731,13 +806,27 @@ function openConfirmModal({ title, message, onConfirm, triggerEl } = {}) {
   openModalDialog(dialog, triggerEl);
 }
 
-function openFormModal(table, existingRecord = null, triggerEl = document.activeElement) {
+async function openFormModal(
+  table,
+  existingRecord = null,
+  triggerEl = document.activeElement,
+) {
   const dialog = document.getElementById("crud-dialog");
   const titleEl = document.getElementById("crud-dialog-title");
   const fieldsContainer = document.getElementById("crud-form-fields");
   const submitBtn = document.getElementById("crud-submit-btn");
   const schema = FORM_SCHEMAS[table];
   if (!dialog || !fieldsContainer || !schema) return;
+
+  const requestId = ++activeModalRequestId;
+  let experienceCompanies = getExperienceCompanies();
+  let experienceCompaniesError = null;
+  if (table === DB_TABLES.PORTFOLIO_SECTIONS) {
+    const result = await ensureExperienceCompaniesLoaded();
+    if (requestId !== activeModalRequestId) return;
+    experienceCompanies = result.companies || [];
+    experienceCompaniesError = result.error || null;
+  }
 
   const isEdit = Boolean(
     existingRecord && String(existingRecord.id ?? "").trim() !== "",
@@ -921,6 +1010,69 @@ function openFormModal(table, existingRecord = null, triggerEl = document.active
         `;
       }
 
+      if (field.type === "badge_pair") {
+        const parsed = parseBadgePairValue(rawVal, experienceCompanies);
+        const isCustom = parsed.agencySelect === CUSTOM_AGENCY_VALUE;
+        const companyOptionsHtml = experienceCompanies
+          .map(
+            (company) =>
+              `<option value="${escapeHtml(company)}" ${parsed.agencySelect === company ? "selected" : ""}>${escapeHtml(company)}</option>`,
+          )
+          .join("");
+        const lookupErrorHtml = experienceCompaniesError
+          ? '<p class="form-hint badge-pair-hint-error" role="status">Could not load companies from Experience. Use Custom below.</p>'
+          : "";
+
+        return `
+          <fieldset class="form-group badge-pair-field" data-badge-pair="${escapeHtml(field.key)}">
+            <legend class="form-label">${escapeHtml(field.label)}</legend>
+            ${hintHtml}
+            ${lookupErrorHtml}
+            <div class="badge-pair-grid">
+              <div class="badge-pair-col">
+                <label for="${escapeHtml(inputId)}-agency" class="badge-pair-sublabel">Agency / Company (Optional)</label>
+                <select
+                  id="${escapeHtml(inputId)}-agency"
+                  class="form-select"
+                  data-badge-agency
+                >
+                  <option value="" ${parsed.agencySelect === "" ? "selected" : ""}>None (Direct / Independent)</option>
+                  ${companyOptionsHtml}
+                  <option value="${CUSTOM_AGENCY_VALUE}" ${isCustom ? "selected" : ""}>Other (Custom)</option>
+                </select>
+              </div>
+              <div class="badge-pair-col">
+                <label for="${escapeHtml(inputId)}-role" class="badge-pair-sublabel">Engagement Role (Optional)</label>
+                <input
+                  type="text"
+                  id="${escapeHtml(inputId)}-role"
+                  class="form-input"
+                  value="${escapeHtml(parsed.role)}"
+                  placeholder="${escapeHtml(field.placeholder || "e.g. On-site Staff or Remote Freelance")}"
+                  data-badge-role
+                />
+              </div>
+            </div>
+            <div
+              class="badge-pair-custom"
+              data-badge-custom-wrap
+              ${isCustom ? "" : "hidden"}
+            >
+              <label for="${escapeHtml(inputId)}-custom-agency" class="badge-pair-sublabel">Custom Agency / Company</label>
+              <input
+                type="text"
+                id="${escapeHtml(inputId)}-custom-agency"
+                class="form-input"
+                value="${escapeHtml(parsed.customAgency)}"
+                placeholder="e.g. Agency or Studio Name"
+                data-badge-custom
+                ${isCustom ? "" : "disabled"}
+              />
+            </div>
+          </fieldset>
+        `;
+      }
+
       if (field.type === "icon_upload") {
         const currentCategory = String(
           existingRecord?.category || "arsenal",
@@ -1079,6 +1231,21 @@ function openFormModal(table, existingRecord = null, triggerEl = document.active
   const cleanupCity = initCityPickers(fieldsContainer);
   if (typeof cleanupRich === "function") activeFieldCleanups.push(cleanupRich);
   if (typeof cleanupCity === "function") activeFieldCleanups.push(cleanupCity);
+
+  fieldsContainer.querySelectorAll("[data-badge-pair]").forEach((pairEl) => {
+    const agencySelect = pairEl.querySelector("[data-badge-agency]");
+    const customWrap = pairEl.querySelector("[data-badge-custom-wrap]");
+    const customInput = pairEl.querySelector("[data-badge-custom]");
+
+    agencySelect?.addEventListener("change", () => {
+      const showCustom = agencySelect.value === CUSTOM_AGENCY_VALUE;
+      if (customWrap) customWrap.hidden = !showCustom;
+      if (customInput) {
+        customInput.disabled = !showCustom;
+        if (showCustom) customInput.focus();
+      }
+    });
+  });
 
   fieldsContainer.querySelectorAll("[data-period-picker]").forEach((pickerEl) => {
     const ongoingCb = pickerEl.querySelector("[data-period-ongoing]");
@@ -1483,6 +1650,27 @@ function initAdminModalsAndControls() {
           continue;
         }
 
+        if (field.type === "badge_pair") {
+          const pairEl = crudForm.querySelector(
+            `[data-badge-pair="${field.key}"]`,
+          );
+          if (!pairEl) continue;
+          const agencyEl = pairEl.querySelector("[data-badge-agency]");
+          const customEl = pairEl.querySelector("[data-badge-custom]");
+          const roleEl = pairEl.querySelector("[data-badge-role]");
+          const badgeCheck = serializeBadgePairSelection({
+            agencySelect: agencyEl?.value,
+            customAgency: customEl?.value,
+            role: roleEl?.value,
+          });
+          if (badgeCheck.error) {
+            customEl?.focus();
+            showToast(badgeCheck.error, "error");
+            return;
+          }
+          continue;
+        }
+
         if (field.type === "location_search") {
           const check = validateCityPickerField(crudForm);
           if (!check.valid) {
@@ -1575,6 +1763,16 @@ function initAdminModalsAndControls() {
           if (field.syncCheckboxKey) {
             record[field.syncCheckboxKey] = isOngoing;
           }
+        } else if (field.type === "badge_pair") {
+          const pairEl = crudForm.querySelector(
+            `[data-badge-pair="${field.key}"]`,
+          );
+          const { value } = serializeBadgePairSelection({
+            agencySelect: pairEl?.querySelector("[data-badge-agency]")?.value,
+            customAgency: pairEl?.querySelector("[data-badge-custom]")?.value,
+            role: pairEl?.querySelector("[data-badge-role]")?.value,
+          });
+          record[field.key] = value;
         } else if (field.type === "location_search") {
           const { value } = validateCityPickerField(crudForm);
           record[field.key] = value;
@@ -1632,6 +1830,11 @@ function initAdminModalsAndControls() {
           invalidatePublicPortfolioCache();
         }
 
+        if (table === DB_TABLES.EXPERIENCE) {
+          invalidateExperienceCompaniesCache();
+          void ensureExperienceCompaniesLoaded(true);
+        }
+
         closeModalDialog(crudDialog);
         switchAdminTab(currentTab);
       } catch (error) {
@@ -1662,12 +1865,14 @@ document.addEventListener("DOMContentLoaded", () => {
       if (adminShell) adminShell.hidden = false;
       startOverviewClock();
       updateInboxUnreadBadge();
+      void ensureExperienceCompaniesLoaded();
       switchAdminTab(currentTab);
     },
     onSignedOut() {
       if (adminShell) adminShell.hidden = true;
       if (authScreen) authScreen.hidden = false;
       if (clockTimer) clearInterval(clockTimer);
+      invalidateExperienceCompaniesCache();
     },
   });
 });
