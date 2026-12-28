@@ -132,8 +132,8 @@ a {
 
 /* Zero-specificity :where() fallback lets component link styles own underline geometry. */
 :where(
-  a:not(.btn):not(.brand-monogram):not(.nav-link):not(.mobile-bottom-nav-link):not(.case-card):not(.contact-channel-card):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link):hover,
-  a:not(.btn):not(.brand-monogram):not(.nav-link):not(.mobile-bottom-nav-link):not(.case-card):not(.contact-channel-card):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link):focus-visible
+  a:not(.btn):not(.brand-monogram):not(.nav-link):not(.mobile-bottom-nav-link):not(.case-card):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link):hover,
+  a:not(.btn):not(.brand-monogram):not(.nav-link):not(.mobile-bottom-nav-link):not(.case-card):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link):focus-visible
 ) {
   text-decoration: underline;
   text-decoration-thickness: 1px;

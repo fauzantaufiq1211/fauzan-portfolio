@@ -19,12 +19,12 @@ Global Antigravity skills live in `C:\Users\FT\.gemini\config\skills\<skill-name
 | :--- | :--- | :--- |
 | Reconciling FigCraft MCP Design System (Q6) | `antislop`, `antislop-ui`, `antislop-human` | Sync confirmation against `rules/DESIGN.md` & `css/tokens.css`, zero em dashes, contrast verified. |
 | Smooth scroll (Lenis), dynamic scrollbar & progress bar (Q2/Q3) | `antislop`, `antislop-ui`, `antislop-human`, `antislop-code` | `passive`/`rAF` check, `data-lenis-prevent`, `prefers-reduced-motion` check, dark hover thumb `#f29e7a` (`7.97:1`). |
-| Hero watermark, floating info card & marquee strip (Q5 a/b/c) | `antislop`, `antislop-ui`, `antislop-human`, `antislop-layoutmobile` | Contrast table on `#b54f26` & `#000000`, `375px`/`768px`/`820px`/`1440px` overflow & alignment confirmation. |
+| Studio cutout hero & crossed section-divider marquee | `antislop`, `antislop-ui`, `antislop-human`, `antislop-layoutmobile` | Contrast table on `#b54f26` & `#000000`, `375px`/`768px`/`820px`/`1440px` overflow & alignment confirmation. |
 | Portfolio presentation & `de-ai-ify` pass (Q7/Q8) | `antislop`, `antislop-ui`, `antislop-copywriting`, `de-ai-ify` | Derived from live DB columns only (zero fabricated prose/metrics), `de-ai-ify` score + change log. |
 | Safari PDF fallback & `audit-003` cleanup (Q7/Q9) | `antislop`, `antislop-human`, `antislop-layoutmobile`, `antislop-code` | Persistent fallback bar outside `<object>`, `#858585` dark modal button border, zero inline styles, CV PDF untouched. |
 | Final Pre-Deploy Sign-Off | All 7 skills above | Full Delivery Gate PASS/FAIL report backed by `npm run build` and click-through logs. |
 
 ## 4. Project-Specific Guards
-* **FigCraft MCP Diff Guard:** Assert zero `#F63E04` / `#0A0A0A` / `Sora` / `Geist` / Olivia green-mustard tokens, `--color-accent-primary` remains `#b54f26`, `--font-text` references `Public Sans`, and zero em dashes in labels.
+* **FigCraft MCP Diff Guard:** Assert zero `#F63E04` / `#0A0A0A` / `Sora` / `Geist` / Olivia green-mustard tokens, `--color-accent-primary` remains `#b54f26`, `--font-display` is `Archivo` and `--font-text` is OS-aware `-apple-system` / `SF Pro Text` / `Inter` (zero `Bricolage Grotesque`, `Public Sans`, `Barlow`, `Space Grotesk`, `Sora`, or `Geist`), zero `"Case Study"` wording, and zero em dashes in labels.
 * **De-AI-ify Portfolio Voice Rules:** Prefer active verbs and concrete deliverables over vague claims. Avoid em dashes and buzzwords.
 * **Security & Licensing Guard:** Zero external JS CDNs (vendor `lenis` locally), zero new Supabase Storage URLs for static assets, zero inline scripts/event handlers, preserve dual-scope `LICENSE` / `LICENSE-CODE` (`AGPL-3.0-only`) / `LICENSE-CONTENT` (`All Rights Reserved`).

@@ -4,9 +4,9 @@
 * **Design Read:** Reading this as: editorial personal portfolio and project showcase for hiring managers, creative directors, brand managers, and freelance clients, in a high-contrast monochrome editorial language anchored by a single terracotta studio accent, dial `ENERGY 2 / RHYTHM 3 / MOTION 2`.
 * **Theme Lock:** Light primary canvas (`#f5f5f7` / `#ffffff`) punctuated by deliberate dark sections (`#1d1d1f` / `#000000`) and a dominant terracotta studio hero (`#b54f26` radiating through `#963f1c` and `#5e2611` to `#1d1d1f`). No public light/dark theme toggle.
 * **Dials:**
-  * **ENERGY 2 (Balanced):** Distinct terracotta presence, oversized dual-band crossed marquee transition, smooth fixed-to-floating header morph with single gliding desktop pill indicator, and bold display typography without neon glows, rainbow gradients, or pill clutter.
+  * **ENERGY 2 (Balanced):** Distinct terracotta presence, crossed section-divider marquee transition (text-free tilted `#b54f26` back ribbon behind straight `#000000` front bar), smooth fixed-to-floating header morph with single gliding desktop pill indicator, and bold display typography without neon glows, rainbow gradients, or pill clutter.
   * **RHYTHM 3 (Asymmetric & Varied):** Alternate grid ratios, content density, and surface polarity (`Terracotta Studio` -> `Crossed Marquee` -> `Wide Dark #1d1d1f` -> `White #ffffff` -> `Light #f5f5f7` -> `Onyx #000000`). Never stack identical centered card grids consecutively.
-  * **MOTION 2 (Purposeful):** Hardware-accelerated scroll-reveal (`opacity` + `translateY(20px)`, `cubic-bezier(0.22, 1, 0.36, 1)`), desktop-only Lenis smooth scroll, top reading progress bar (`scaleX`), fixed-to-floating `.site-header-bar` morph with logo crossfade and cursor-following desktop `.nav-indicator`, dual-band crossed marquee pausing on hover/focus, and hover lifts restricted to hero CTAs. Disabled under `prefers-reduced-motion: reduce`.
+  * **MOTION 2 (Purposeful):** Directional OS-motion-bypass scroll-reveal (`44px` vertical `660/760ms` on desktop, alternating `+/-38px` horizontal `620/700ms` on mobile `<= 859px`), cross-OS Lenis on fine-pointer desktop (`index.html` and `/admin`) plus cancellable rAF scroll on mobile, rAF-gliding `.admin-tab-indicator` (`280ms`) & `.admin-view` (`220ms`), top reading progress bar (`scaleX`, desktop `>= 860px`), fixed-to-floating `.site-header-bar` morph with logo crossfade and cursor-following desktop `.nav-indicator`, marquee slowed to `48s` calm drift under `prefers-reduced-motion: reduce` (not disabled) and paused on hover/focus, and hero CTA hover lifts under `prefers-reduced-motion: no-preference`.
 * **Identity Motif (`R-31`):** Rounded `FT` monogram geometry echoed by capsule action buttons (`980px`) and crisp `1px` architectural hairline rules across flat surfaces.
 * **Major Design Rationales (`R-31`):**
   * **Color (`#b54f26` + monochrome):** Single warm brand accent differentiates a creative portfolio from cold SaaS templates while preserving neutral gallery framing for colorful client work.
@@ -51,7 +51,7 @@
 | `--color-border-hairline` | `#d2d2d7` | Light Hairline: `1px` dividers on `#f5f5f7` and `#ffffff`. |
 | `--color-border-control-light` | `#76767b` | Accessible Control Border on light surfaces (forms, icon buttons). |
 | `--color-surface-dark` | `#1d1d1f` | Dark Accent Section: Campaign Highlights, dark modal/admin topbar, hero outer vignette. |
-| `--color-surface-dark-elevated` | `#2c2c2e` | Elevated Dark Surface: admin topbar controls and user email pill. |
+| `--color-surface-dark-elevated` | `#2c2c2e` | Elevated Dark Surface: admin topbar controls and active country dial-code popover rows. |
 | `--color-surface-dark-hover` | `#3a3a3c` | Elevated Dark Hover: hover fill for dark admin topbar buttons. |
 | `--color-surface-black` | `#000000` | True Onyx: Contact & Footer band, lightbox media stage, marquee band. |
 | `--color-ink-on-dark` | `#f5f5f7` | Primary text on `#1d1d1f`, `#000000`, and hero `#b54f26`. |
@@ -66,7 +66,7 @@
 ### Verified WCAG 2.x Contrast Ratios
 | Foreground / Element | Background | Ratio | Requirement | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `#ffffff` (hero H1, role label, focus ring) | `#b54f26` | `5.11:1` | >= 4.5:1 text / 3:1 UI | PASS AA |
+| `#ffffff` (hero H1, focus ring) | `#b54f26` | `5.11:1` | >= 4.5:1 text / 3:1 UI | PASS AA |
 | `#f5f5f7` (hero body lead) | `#b54f26` | `4.69:1` | >= 4.5:1 normal text | PASS AA |
 | `#1d1d1f` (hero CTA label) | `#ffffff` | `16.83:1` | >= 4.5:1 normal text | PASS AAA |
 | `#f5f5f7` (hero scrollbar thumb) | `#5e2611` | `10.95:1` | >= 3.0:1 non-text UI | PASS |
@@ -89,7 +89,7 @@
 | `#1d1d1f` (scrolled desktop `.nav-link` over `.nav-indicator`) | `#ffffff` | `16.83:1` | >= 4.5:1 normal text | PASS AAA |
 | `#a1a1a6` (boxless `#admin-user-email` label) | `#1d1d1f` | `6.54:1` | >= 4.5:1 normal text | PASS AA |
 | `#ffffff` (active admin sidebar tab text over `.admin-tab-indicator`) | `#b54f26` | `5.11:1` | >= 4.5:1 normal text | PASS AA |
-| `#ffffff` (admin `Sign Out` button label) | `#b3261e` | `6.54:1` | >= 4.5:1 normal text | PASS AAA |
+| `#ffffff` (admin `Sign Out` button label) | `#b3261e` | `6.54:1` | >= 4.5:1 normal text | PASS AA |
 | `#e06c65` (admin `Sign Out` button border) | `#1d1d1f` | `5.21:1` | >= 3.0:1 non-text UI | PASS |
 | `#a1a1a6` (contact WhatsApp link) | `#000000` | `8.16:1` | >= 4.5:1 normal text | PASS AAA |
 | `#6e6e73` (unboxed contact input border) | `#161618` | `3.56:1` | >= 3.0:1 non-text UI | PASS |
@@ -115,7 +115,7 @@
 * **Radius Scale (`R-11`):**
   * `--radius-chip: 6px` (static metadata tags, tool chips, status chips).
   * `--radius-sm: 8px` (nested dropdown options, PDF frames, toolbar buttons).
-  * `--radius-card: 12px` (cards, media frames, modals, featured ledger rows, floating hero info card).
+  * `--radius-card: 12px` (cards, media frames, modals, featured ledger rows).
   * `--radius-input: 12px` (inputs, textareas, selects, rich editor).
   * `--radius-pill: 980px` (capsule CTAs, filter pills, nav links, scrolled navbar).
 * **Rich Text Discipline:** `.ledger-description p + p { margin-top: var(--space-3); }`, `u { text-underline-offset: 3px; }`.
@@ -184,3 +184,4 @@ html {
 * **Wide Spotlight (Option B 3-Column Masonry):** `#work` uses `.container--wide` (`min(94vw, 1520px)`) with a `minmax(280px, 360px) minmax(0, 1fr)` campaign split. `SPOTLIGHT_LAYOUT_MODE = "masonry"` (Option B) distributes vertical artifacts round-robin across `Math.min(3, nonWideWorks.length)` horizontal-order `.spotlight-masonry-col` columns (`>= 1024px`: 3 cols, `640px-1023px`: 2 cols, `< 640px`: 1 col via media-query DOM re-bucketing without Supabase re-fetches), preserving `.media-frame--natural` ratios with zero black gaps, and renders wide banners in `.spotlight-wide-stack` below. Option A (`"uniform"`) stays ready via 1-line toggle. Legacy `brandoctors*` campaigns display `"Chemistry Indonesia"` alongside the Admin `section.title`.
 * **Freelance & Volunteer Projects Carousel & Proportional Wide Experimental Archive:** `.showcase-carousel` wraps `.showcase-track` (hidden native scrollbar, media-only `4:5` `.case-card--media-only` slides) with floating `44px x 44px` circular `.showcase-nav-btn--prev` / `--next` buttons (`#ffffff` fill, `#1d1d1f` icon, `#76767b` border, `0 4px 14px` shadow) and directional edge fade overlays (`::before` / `::after`) toggled by `[data-can-scroll-left]` / `[data-can-scroll-right]` via passive rAF scroll + `ResizeObserver` sync. `Experimental & Identity Archive` renders in sibling `.container--wide.archive-experimental-wrap` with a proportional 1 / 2 / 3 / 4-column grid (`--exp-cols-wide` capped cleanly to item count) and tightened `.archive-card` typography and padding.
 * **Viewport-Fitted Lightbox & Desktop Carousel Drag:** `.modal-dialog--dark` clamps height (`min(90dvh, 840px)` desktop / `min(86dvh, 680px)` `<= 640px`) with `overflow: hidden` `.modal-body--media` and `max-width`/`max-height: 100%` `object-fit: contain` media so artifacts fit with zero scrollbars and steady Previous/Next footer buttons, while `.showcase-track` sliders support left-mouse drag scrolling (`> 6px` threshold, `grab`/`grabbing` cursor, trailing click suppression) alongside native touch swipe and `<` / `>` buttons.
+* **Admin Agency / Company & Role Badge Pair (`.badge-pair-field`):** Dynamically populates `Agency / Company` options from the Supabase `experience` table (with `None` and `Other (Custom)` fallback), pairs with `Engagement Role`, serializes pipe-delimited values (`"Chemistry Indonesia | On-site Staff"`) into existing `portfolio_sections.badge`, and renders split `.tag-chip` badges across `/admin` and public Spotlight/Archive views without duplicating legacy client chips.
