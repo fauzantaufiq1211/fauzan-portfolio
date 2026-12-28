@@ -404,14 +404,34 @@ function initNavigation() {
 
     let dragPointerId = null;
     let dragStartX = 0;
-    let dragStartLensX = 6;
-    let dragLensWidth = 0;
-    let dragMinX = 6;
-    let dragMaxX = 6;
+    let dragStartCenter = 0;
+    let dragMinCenter = 0;
+    let dragMaxCenter = 0;
+    let dragLeftBound = 6;
+    let dragRightBound = 6;
     let tabMetrics = [];
     let scrubTargetLink = null;
     let suppressNextClick = false;
     let suppressTimer = 0;
+
+    // Linearly interpolate lens width between adjacent variable-width tabs during horizontal drag.
+    function getInterpolatedLensWidth(centerX) {
+      if (tabMetrics.length === 0) return 0;
+      if (centerX <= tabMetrics[0].center) return tabMetrics[0].width;
+      const last = tabMetrics[tabMetrics.length - 1];
+      if (centerX >= last.center) return last.width;
+
+      for (let i = 0; i < tabMetrics.length - 1; i += 1) {
+        const a = tabMetrics[i];
+        const b = tabMetrics[i + 1];
+        if (centerX >= a.center && centerX <= b.center) {
+          const span = b.center - a.center;
+          const t = span > 0 ? (centerX - a.center) / span : 0;
+          return a.width + (b.width - a.width) * t;
+        }
+      }
+      return last.width;
+    }
 
     function clearScrubTargets() {
       mobileNavLinks.forEach((link) => link.classList.remove("is-scrub-target"));
@@ -487,12 +507,16 @@ function initNavigation() {
       const startMetric =
         tabMetrics.find((m) => m.link === pressedLink) || tabMetrics[0];
 
+      const firstMetric = tabMetrics[0];
+      const lastMetric = tabMetrics[tabMetrics.length - 1];
+
       dragPointerId = event.pointerId;
       dragStartX = event.clientX;
-      dragStartLensX = startMetric.left;
-      dragLensWidth = startMetric.width;
-      dragMinX = tabMetrics[0].left;
-      dragMaxX = tabMetrics[tabMetrics.length - 1].left;
+      dragStartCenter = startMetric.center;
+      dragMinCenter = firstMetric.center;
+      dragMaxCenter = lastMetric.center;
+      dragLeftBound = firstMetric.left;
+      dragRightBound = lastMetric.left + lastMetric.width;
       isMobileDragging = false;
       scrubTargetLink = null;
     });
@@ -513,14 +537,20 @@ function initNavigation() {
 
       if (!isMobileDragging) return;
 
-      const clampedX = Math.max(
-        dragMinX,
-        Math.min(dragMaxX, dragStartLensX + deltaX),
+      const clampedCenter = Math.max(
+        dragMinCenter,
+        Math.min(dragMaxCenter, dragStartCenter + deltaX),
       );
-      mobileLens.style.width = `${dragLensWidth}px`;
+      const liveWidth = getInterpolatedLensWidth(clampedCenter);
+      const maxX = Math.max(dragLeftBound, dragRightBound - liveWidth);
+      const clampedX = Math.max(
+        dragLeftBound,
+        Math.min(maxX, clampedCenter - liveWidth / 2),
+      );
+      mobileLens.style.width = `${liveWidth}px`;
       mobileLens.style.setProperty("--lens-x", `${clampedX}px`);
       mobileLens.classList.add("is-ready");
-      updateScrubTarget(clampedX + dragLensWidth / 2);
+      updateScrubTarget(clampedX + liveWidth / 2);
     });
 
     mobileNav.addEventListener("pointerup", (event) => finishDrag(event, true));

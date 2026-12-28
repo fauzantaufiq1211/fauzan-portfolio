@@ -56,6 +56,305 @@ let activeModalRequestId = 0;
 let pendingConfirmAction = null;
 const activeFieldCleanups = [];
 
+let activeAdminLenis = null;
+let adminModalStateListener = null;
+let adminBodyResizeObserver = null;
+let adminLenisResizeRafId = 0;
+let activeAdminRafScrollCancel = null;
+let adminTabIndicatorState = null;
+let adminTabIndicatorRafId = 0;
+let activeAdminViewAnim = null;
+let mobileSidebarCloseTimer = 0;
+
+const ADMIN_SCROLL_CANCEL_KEYS = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+  " ",
+  "Spacebar",
+]);
+
+function cancelActiveAdminRafScroll() {
+  if (activeAdminRafScrollCancel) {
+    activeAdminRafScrollCancel();
+    activeAdminRafScrollCancel = null;
+  }
+}
+
+function scrollAdminInstantY(top) {
+  try {
+    window.scrollTo({ top, behavior: "instant" });
+  } catch {
+    window.scrollTo(0, top);
+  }
+}
+
+// Smoothly scrolls the admin viewport across OS motion settings, cancelling on user input.
+function smoothScrollAdminToY(
+  targetY,
+  { duration = 480, immediate = false } = {},
+) {
+  const safeY = Math.max(0, Number(targetY) || 0);
+  cancelActiveAdminRafScroll();
+
+  if (immediate) {
+    if (activeAdminLenis) {
+      activeAdminLenis.scrollTo(safeY, { immediate: true, force: true });
+    } else {
+      scrollAdminInstantY(safeY);
+    }
+    return;
+  }
+
+  if (activeAdminLenis) {
+    activeAdminLenis.scrollTo(safeY, { duration: 0.65 });
+    return;
+  }
+
+  const rootEl = document.documentElement;
+  const startY = window.scrollY || rootEl.scrollTop || 0;
+  const maxScrollY = Math.max(0, rootEl.scrollHeight - window.innerHeight);
+  const clampedY = Math.min(maxScrollY, safeY);
+  const deltaY = clampedY - startY;
+  if (Math.abs(deltaY) < 1) return;
+
+  let rafId = 0;
+  let stopped = false;
+  const startTime = performance.now();
+
+  function cleanup() {
+    if (stopped) return;
+    stopped = true;
+    if (rafId) window.cancelAnimationFrame(rafId);
+    window.removeEventListener("touchstart", cleanup);
+    window.removeEventListener("wheel", cleanup);
+    window.removeEventListener("keydown", handleKeyCancel);
+    if (activeAdminRafScrollCancel === cleanup) {
+      activeAdminRafScrollCancel = null;
+    }
+  }
+
+  function handleKeyCancel(event) {
+    if (ADMIN_SCROLL_CANCEL_KEYS.has(event.key) || event.code === "Space") {
+      cleanup();
+    }
+  }
+
+  activeAdminRafScrollCancel = cleanup;
+  window.addEventListener("touchstart", cleanup, { passive: true });
+  window.addEventListener("wheel", cleanup, { passive: true });
+  window.addEventListener("keydown", handleKeyCancel);
+
+  function step(now) {
+    if (stopped) return;
+    const progress = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    scrollAdminInstantY(startY + deltaY * eased);
+
+    if (progress < 1) {
+      rafId = window.requestAnimationFrame(step);
+    } else {
+      cleanup();
+    }
+  }
+
+  rafId = window.requestAnimationFrame(step);
+}
+
+function scheduleAdminLenisResize() {
+  if (!activeAdminLenis || adminLenisResizeRafId) return;
+  adminLenisResizeRafId = window.requestAnimationFrame(() => {
+    adminLenisResizeRafId = 0;
+    activeAdminLenis?.resize();
+  });
+}
+
+// Load Lenis lazily on fine-pointer desktops so admin scrolling stays smooth regardless of OS animation flags.
+async function initAdminDesktopLenis() {
+  if (activeAdminLenis) return;
+  if (!window.matchMedia("(pointer: fine)").matches) return;
+
+  try {
+    const { default: Lenis } = await import("../vendor/lenis.js");
+    if (activeAdminLenis) return;
+
+    activeAdminLenis = new Lenis({
+      lerp: 0.1,
+      smoothWheel: true,
+      syncTouch: false,
+      allowNestedScroll: true,
+      autoRaf: true,
+      respectReducedMotion: false,
+      prevent: (node) =>
+        Boolean(
+          node.closest(
+            "dialog, [data-lenis-prevent], .city-listbox, .rich-editor-surface",
+          ),
+        ),
+    });
+
+    adminModalStateListener = (event) => {
+      if (!activeAdminLenis) return;
+      if (event.detail?.locked) activeAdminLenis.stop();
+      else activeAdminLenis.start();
+    };
+    document.addEventListener("ft:modal-state", adminModalStateListener);
+
+    if ("ResizeObserver" in window && document.body) {
+      adminBodyResizeObserver = new ResizeObserver(scheduleAdminLenisResize);
+      adminBodyResizeObserver.observe(document.body);
+    }
+  } catch (error) {
+    console.warn("Admin Lenis smooth scroll skipped; using native scroll.", error);
+  }
+}
+
+function cancelActiveAdminViewAnimation() {
+  if (!activeAdminViewAnim) return;
+  window.cancelAnimationFrame(activeAdminViewAnim.rafId);
+  activeAdminViewAnim.el.style.opacity = "";
+  activeAdminViewAnim.el.style.transform = "";
+  activeAdminViewAnim = null;
+}
+
+function animateAdminViewEntrance(viewEl) {
+  cancelActiveAdminViewAnimation();
+  if (!viewEl) return;
+
+  const duration = 220;
+  const startTime = performance.now();
+  viewEl.style.opacity = "0";
+  viewEl.style.transform = "translate3d(0, 10px, 0)";
+
+  const state = { el: viewEl, rafId: 0 };
+  activeAdminViewAnim = state;
+
+  function step(now) {
+    if (activeAdminViewAnim !== state) return;
+    const progress = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    viewEl.style.opacity = eased.toFixed(4);
+    viewEl.style.transform = `translate3d(0, ${((1 - eased) * 10).toFixed(2)}px, 0)`;
+
+    if (progress < 1) {
+      state.rafId = window.requestAnimationFrame(step);
+    } else {
+      viewEl.style.opacity = "";
+      viewEl.style.transform = "";
+      activeAdminViewAnim = null;
+    }
+  }
+
+  state.rafId = window.requestAnimationFrame(step);
+}
+
+function measureAdminTabRect(sidebarEl, targetBtn) {
+  if (!sidebarEl || !targetBtn) return null;
+  const sidebarRect = sidebarEl.getBoundingClientRect();
+  const btnRect = targetBtn.getBoundingClientRect();
+  if (btnRect.width <= 0 || btnRect.height <= 0) return null;
+  const styles = window.getComputedStyle(sidebarEl);
+  const borderLeft = Number.parseFloat(styles.borderLeftWidth) || 0;
+  const borderTop = Number.parseFloat(styles.borderTopWidth) || 0;
+  return {
+    x: btnRect.left - sidebarRect.left - borderLeft + sidebarEl.scrollLeft,
+    y: btnRect.top - sidebarRect.top - borderTop + sidebarEl.scrollTop,
+    width: btnRect.width,
+    height: btnRect.height,
+  };
+}
+
+function applyAdminTabIndicatorFrame(indicatorEl, rect) {
+  indicatorEl.style.transform = `translate3d(${rect.x}px, ${rect.y}px, 0)`;
+  indicatorEl.style.width = `${rect.width}px`;
+  indicatorEl.style.height = `${rect.height}px`;
+  indicatorEl.classList.add("is-ready");
+}
+
+function animateAdminTabIndicator(targetBtn, { immediate = false } = {}) {
+  const sidebarEl = document.getElementById("admin-sidebar");
+  const indicatorEl = document.getElementById("admin-tab-indicator");
+  if (!sidebarEl || !indicatorEl || !targetBtn) return;
+
+  sidebarEl.classList.add("has-tab-indicator");
+  const targetRect = measureAdminTabRect(sidebarEl, targetBtn);
+  if (!targetRect) return;
+
+  if (adminTabIndicatorRafId) {
+    window.cancelAnimationFrame(adminTabIndicatorRafId);
+    adminTabIndicatorRafId = 0;
+  }
+
+  if (immediate || !adminTabIndicatorState) {
+    adminTabIndicatorState = { ...targetRect };
+    applyAdminTabIndicatorFrame(indicatorEl, adminTabIndicatorState);
+    return;
+  }
+
+  const startRect = { ...adminTabIndicatorState };
+  const duration = 280;
+  const startTime = performance.now();
+
+  function step(now) {
+    const progress = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    adminTabIndicatorState = {
+      x: startRect.x + (targetRect.x - startRect.x) * eased,
+      y: startRect.y + (targetRect.y - startRect.y) * eased,
+      width: startRect.width + (targetRect.width - startRect.width) * eased,
+      height: startRect.height + (targetRect.height - startRect.height) * eased,
+    };
+    applyAdminTabIndicatorFrame(indicatorEl, adminTabIndicatorState);
+
+    if (progress < 1) {
+      adminTabIndicatorRafId = window.requestAnimationFrame(step);
+    } else {
+      adminTabIndicatorRafId = 0;
+    }
+  }
+
+  adminTabIndicatorRafId = window.requestAnimationFrame(step);
+}
+
+function syncActiveAdminTabIndicator(options = {}) {
+  const activeBtn = document.querySelector(
+    `[data-admin-tab="${currentTab}"]`,
+  );
+  if (activeBtn) animateAdminTabIndicator(activeBtn, options);
+}
+
+function destroyAdminLenis() {
+  cancelActiveAdminRafScroll();
+  cancelActiveAdminViewAnimation();
+  if (adminTabIndicatorRafId) {
+    window.cancelAnimationFrame(adminTabIndicatorRafId);
+    adminTabIndicatorRafId = 0;
+  }
+  if (adminLenisResizeRafId) {
+    window.cancelAnimationFrame(adminLenisResizeRafId);
+    adminLenisResizeRafId = 0;
+  }
+  if (mobileSidebarCloseTimer) {
+    window.clearTimeout(mobileSidebarCloseTimer);
+    mobileSidebarCloseTimer = 0;
+  }
+  if (adminBodyResizeObserver) {
+    adminBodyResizeObserver.disconnect();
+    adminBodyResizeObserver = null;
+  }
+  if (adminModalStateListener) {
+    document.removeEventListener("ft:modal-state", adminModalStateListener);
+    adminModalStateListener = null;
+  }
+  if (!activeAdminLenis) return;
+  activeAdminLenis.stop();
+  activeAdminLenis.destroy();
+  activeAdminLenis = null;
+}
+
 function runActiveFieldCleanups() {
   while (activeFieldCleanups.length > 0) {
     const cleanupFn = activeFieldCleanups.pop();
@@ -335,6 +634,22 @@ function buildYearOptionsList(...extraYears) {
   return Array.from(years).sort((a, b) => b - a);
 }
 
+const PLAYGROUND_ONLY_ITEM_FIELDS = new Set([
+  "title",
+  "description",
+  "category",
+]);
+
+function isPlaygroundSectionId(sectionId) {
+  const normalizedId = String(sectionId || "").trim();
+  if (!normalizedId) return false;
+  if (normalizedId.toLowerCase() === "personal") return true;
+  const section = getSectionsCache().find(
+    (sec) => String(sec.id) === normalizedId,
+  );
+  return String(section?.layout || "").trim().toLowerCase() === "grid";
+}
+
 const FORM_SCHEMAS = {
   [DB_TABLES.PORTFOLIO_SECTIONS]: {
     title: "Portfolio Section",
@@ -385,9 +700,9 @@ const FORM_SCHEMAS = {
         label: "Display Layout",
         type: "select",
         options: [
-          { value: "spotlight", label: "Spotlight (Featured Dark Band)" },
-          { value: "slider", label: "Slider (Curated Work Carousel)" },
-          { value: "grid", label: "Grid (Experimental Archive)" },
+          { value: "spotlight", label: "Spotlight (Campaign Highlights)" },
+          { value: "slider", label: "Slider (Independent Engagements)" },
+          { value: "grid", label: "Grid (Personal Playground)" },
         ],
       },
       {
@@ -433,7 +748,7 @@ const FORM_SCHEMAS = {
         type: "text",
         placeholder:
           "Optional (auto-detected from URL, e.g. View Post, View Project)",
-        hint: "Leave blank to auto-detect from the external URL. Hidden automatically for image-only artifacts.",
+        hint: "Displayed verbatim when filled. Leave blank to auto-detect from the external URL.",
       },
       {
         key: "title",
@@ -860,6 +1175,12 @@ async function openFormModal(
         ? "form-input form-input--locked"
         : "form-input";
       const inputId = `crud-field-${field.key}`;
+      const isPlaygroundOnly =
+        table === DB_TABLES.PORTFOLIO_ITEMS &&
+        PLAYGROUND_ONLY_ITEM_FIELDS.has(field.key);
+      const playgroundAttr = isPlaygroundOnly
+        ? ' data-playground-only="true"'
+        : "";
 
       const hintHtml = field.hint
         ? `<p class="form-hint">${escapeHtml(field.hint)}</p>`
@@ -1194,7 +1515,7 @@ async function openFormModal(
 
       if (field.type === "textarea") {
         return `
-          <div class="form-group">
+          <div class="form-group"${playgroundAttr}>
             <label for="${escapeHtml(inputId)}" class="form-label">${escapeHtml(field.label)}</label>
             <textarea
               id="${escapeHtml(inputId)}"
@@ -1209,7 +1530,7 @@ async function openFormModal(
       }
 
       return `
-        <div class="form-group">
+        <div class="form-group"${playgroundAttr}>
           <label for="${escapeHtml(inputId)}" class="form-label">${escapeHtml(field.label)}</label>
           ${hintHtml}
           <input
@@ -1333,6 +1654,32 @@ async function openFormModal(
   const urlInput = document.getElementById("crud-field-image_url");
   const sectionSelect = document.getElementById("crud-field-section_id");
 
+  function syncPlaygroundOnlyFields(sectionId) {
+    const showFields = isPlaygroundSectionId(sectionId);
+    fieldsContainer
+      .querySelectorAll('[data-playground-only="true"]')
+      .forEach((groupEl) => {
+        groupEl.hidden = !showFields;
+        groupEl.querySelectorAll("input, textarea, select").forEach((control) => {
+          control.disabled = !showFields;
+          if (showFields) {
+            control.removeAttribute("aria-disabled");
+          } else {
+            control.setAttribute("aria-disabled", "true");
+          }
+        });
+      });
+  }
+
+  if (table === DB_TABLES.PORTFOLIO_ITEMS) {
+    const initialSectionId =
+      sectionSelect?.value ?? existingRecord?.section_id ?? "";
+    syncPlaygroundOnlyFields(initialSectionId);
+    sectionSelect?.addEventListener("change", () => {
+      syncPlaygroundOnlyFields(sectionSelect.value);
+    });
+  }
+
   if (fileInput && urlInput) {
     fileInput.addEventListener("change", async () => {
       const file = fileInput.files?.[0];
@@ -1377,20 +1724,30 @@ function getSharedCallbacks() {
   };
 }
 
-function switchAdminTab(tabName) {
+function switchAdminTab(
+  tabName,
+  { preserveScroll = false, immediateIndicator = false } = {},
+) {
+  const isDifferentTab = tabName !== currentTab;
+  const shouldPreserveScroll = Boolean(preserveScroll && !isDifferentTab);
+  const prevScrollY = shouldPreserveScroll ? window.scrollY : 0;
   currentTab = tabName;
 
+  let activeViewEl = null;
   document.querySelectorAll(".admin-view").forEach((view) => {
     const isTarget = view.id === `view-${tabName}`;
     view.classList.toggle("is-active", isTarget);
     view.hidden = !isTarget;
+    if (isTarget) activeViewEl = view;
   });
 
+  let activeTabBtn = null;
   document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
     const isCurrent = btn.getAttribute("data-admin-tab") === tabName;
     btn.classList.toggle("is-active", isCurrent);
     if (isCurrent) {
       btn.setAttribute("aria-current", "page");
+      activeTabBtn = btn;
     } else {
       btn.removeAttribute("aria-current");
     }
@@ -1398,21 +1755,88 @@ function switchAdminTab(tabName) {
 
   const sidebar = document.getElementById("admin-sidebar");
   const navToggle = document.getElementById("admin-nav-toggle");
+  const isMobileSidebarOpen = Boolean(
+    sidebar &&
+      navToggle &&
+      window.innerWidth <= 959 &&
+      sidebar.getAttribute("data-open") === "true",
+  );
+
+  if (mobileSidebarCloseTimer) {
+    window.clearTimeout(mobileSidebarCloseTimer);
+    mobileSidebarCloseTimer = 0;
+  }
+
+  if (activeTabBtn) {
+    animateAdminTabIndicator(activeTabBtn, {
+      immediate: immediateIndicator || (!isDifferentTab && !isMobileSidebarOpen),
+    });
+  }
+
   if (sidebar && navToggle) {
-    sidebar.setAttribute("data-open", "false");
-    navToggle.setAttribute("aria-expanded", "false");
+    if (isMobileSidebarOpen && isDifferentTab) {
+      // Wait for the 280ms rAF pill glide before collapsing the mobile section drawer.
+      mobileSidebarCloseTimer = window.setTimeout(() => {
+        mobileSidebarCloseTimer = 0;
+        sidebar.setAttribute("data-open", "false");
+        navToggle.setAttribute("aria-expanded", "false");
+      }, 290);
+    } else {
+      sidebar.setAttribute("data-open", "false");
+      navToggle.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  if (isDifferentTab) {
+    animateAdminViewEntrance(activeViewEl);
+    if (window.scrollY > 24) {
+      smoothScrollAdminToY(0);
+    }
   }
 
   const callbacks = getSharedCallbacks();
+  let loadPromise = null;
   if (tabName === "overview") {
-    loadOverviewSummary();
-    loadInfrastructureMetrics({ showToast });
-  } else if (tabName === "inbox") loadInbox(callbacks);
-  else if (tabName === "portfolio-sections") loadPortfolioSections(callbacks);
-  else if (tabName === "portfolio-items") loadPortfolioItems(callbacks);
-  else if (tabName === "experience") loadAdminExperience(callbacks);
-  else if (tabName === "education") loadAdminEducation(callbacks);
-  else if (tabName === "competencies") loadAdminCompetencies(callbacks);
+    loadPromise = Promise.all([
+      loadOverviewSummary(),
+      loadInfrastructureMetrics({ showToast }),
+    ]);
+  } else if (tabName === "inbox") loadPromise = loadInbox(callbacks);
+  else if (tabName === "portfolio-sections") {
+    loadPromise = loadPortfolioSections(callbacks);
+  } else if (tabName === "portfolio-items") {
+    loadPromise = loadPortfolioItems(callbacks);
+  } else if (tabName === "experience") {
+    loadPromise = loadAdminExperience(callbacks);
+  } else if (tabName === "education") {
+    loadPromise = loadAdminEducation(callbacks);
+  } else if (tabName === "competencies") {
+    loadPromise = loadAdminCompetencies(callbacks);
+  }
+
+  if (loadPromise) {
+    Promise.resolve(loadPromise).finally(() => {
+      activeAdminLenis?.resize();
+      if (!shouldPreserveScroll) return;
+
+      const restoreScroll = () => {
+        activeAdminLenis?.resize();
+        smoothScrollAdminToY(prevScrollY, { immediate: true });
+      };
+      restoreScroll();
+      if (document.body.classList.contains("is-scroll-locked")) {
+        const onUnlock = (evt) => {
+          if (evt.detail?.locked === false) {
+            document.removeEventListener("ft:modal-state", onUnlock);
+            restoreScroll();
+          }
+        };
+        document.addEventListener("ft:modal-state", onUnlock);
+      }
+    });
+  }
+
+  return loadPromise;
 }
 
 function initAdminModalsAndControls() {
@@ -1427,6 +1851,10 @@ function initAdminModalsAndControls() {
   const accountMenu = document.getElementById("admin-account-menu");
 
   function closeSidebar() {
+    if (mobileSidebarCloseTimer) {
+      window.clearTimeout(mobileSidebarCloseTimer);
+      mobileSidebarCloseTimer = 0;
+    }
     if (!sidebar || !navToggle) return;
     sidebar.setAttribute("data-open", "false");
     navToggle.setAttribute("aria-expanded", "false");
@@ -1441,10 +1869,17 @@ function initAdminModalsAndControls() {
   if (navToggle && sidebar) {
     navToggle.addEventListener("click", (event) => {
       event.stopPropagation();
+      if (mobileSidebarCloseTimer) {
+        window.clearTimeout(mobileSidebarCloseTimer);
+        mobileSidebarCloseTimer = 0;
+      }
       const isOpen = sidebar.getAttribute("data-open") === "true";
       sidebar.setAttribute("data-open", String(!isOpen));
       navToggle.setAttribute("aria-expanded", String(!isOpen));
-      if (!isOpen) closeAccountMenu();
+      if (!isOpen) {
+        closeAccountMenu();
+        syncActiveAdminTabIndicator({ immediate: true });
+      }
     });
 
     document.addEventListener("keydown", (event) => {
@@ -1682,7 +2117,7 @@ function initAdminModalsAndControls() {
         }
 
         const inputEl = crudForm.querySelector(`[name="${field.key}"]`);
-        if (!inputEl) continue;
+        if (!inputEl || inputEl.disabled) continue;
 
         if (field.type === "metrics") {
           const { invalidLine } = parseMetricsFieldInput(inputEl.value);
@@ -1797,6 +2232,15 @@ function initAdminModalsAndControls() {
         record.icon_url = null;
       }
 
+      if (
+        table === DB_TABLES.PORTFOLIO_ITEMS &&
+        !isPlaygroundSectionId(record.section_id)
+      ) {
+        record.title = null;
+        record.description = null;
+        record.category = null;
+      }
+
       if (mode === "edit") {
         schema.fields.forEach((field) => {
           if (field.lockOnEdit) delete record[field.key];
@@ -1836,7 +2280,7 @@ function initAdminModalsAndControls() {
         }
 
         closeModalDialog(crudDialog);
-        switchAdminTab(currentTab);
+        switchAdminTab(currentTab, { preserveScroll: true });
       } catch (error) {
         showToast(error?.message || "Unable to save record.", "error");
       } finally {
@@ -1849,28 +2293,53 @@ function initAdminModalsAndControls() {
     });
   }
 
+  const resyncTabIndicatorImmediate = () =>
+    syncActiveAdminTabIndicator({ immediate: true });
+  window.addEventListener("resize", resyncTabIndicatorImmediate, {
+    passive: true,
+  });
+  document.fonts?.ready?.then(resyncTabIndicatorImmediate);
+
   initInboxControls(getSharedCallbacks());
   initInfrastructureControls({ showToast });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  document.documentElement.classList.add("has-custom-smooth-scroll");
   const authScreen = document.getElementById("auth-screen");
   const adminShell = document.getElementById("admin-shell");
+  const adminUserEmailEl = document.getElementById("admin-user-email");
 
+  initAdminDesktopLenis();
+  window.addEventListener("pagehide", destroyAdminLenis);
   initAdminModalsAndControls();
 
   initAuth({
-    onAuthenticated() {
+    onAuthenticated(user) {
       if (authScreen) authScreen.hidden = true;
       if (adminShell) adminShell.hidden = false;
+      if (adminUserEmailEl) {
+        const email = user?.email || "";
+        adminUserEmailEl.textContent = email;
+        adminUserEmailEl.hidden = !email;
+      }
       startOverviewClock();
       updateInboxUnreadBadge();
       void ensureExperienceCompaniesLoaded();
-      switchAdminTab(currentTab);
+      switchAdminTab(currentTab, { immediateIndicator: true });
+      window.requestAnimationFrame(() =>
+        syncActiveAdminTabIndicator({ immediate: true }),
+      );
     },
     onSignedOut() {
       if (adminShell) adminShell.hidden = true;
       if (authScreen) authScreen.hidden = false;
+      if (adminUserEmailEl) {
+        adminUserEmailEl.textContent = "";
+        adminUserEmailEl.hidden = true;
+      }
+      adminTabIndicatorState = null;
+      cancelActiveAdminViewAnimation();
       if (clockTimer) clearInterval(clockTimer);
       invalidateExperienceCompaniesCache();
     },

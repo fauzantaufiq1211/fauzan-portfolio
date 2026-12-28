@@ -14,6 +14,7 @@ import {
 
 const PORTFOLIO_CACHE_KEY = "ft_portfolio_sections_v2";
 const LEGACY_PORTFOLIO_CACHE_KEY = "ft_portfolio_sections_v1";
+const PORTFOLIO_CACHE_VERSION_KEY = "ft_portfolio_cache_ver";
 const MAX_WEBP_WIDTH = 1600;
 const MAX_WEBP_BYTES = 200 * 1024;
 const MAX_ICON_DIMENSION = 128;
@@ -66,7 +67,21 @@ function invalidatePublicPortfolioCache() {
     sessionStorage.removeItem(PORTFOLIO_CACHE_KEY);
     sessionStorage.removeItem(LEGACY_PORTFOLIO_CACHE_KEY);
   } catch {
-    // Ignore storage access errors.
+    // Ignore sessionStorage access errors.
+  }
+
+  // Stamp localStorage so already-open public tabs drop stale sessionStorage on refresh.
+  try {
+    const prevVersion = Number(
+      localStorage.getItem(PORTFOLIO_CACHE_VERSION_KEY) || "0",
+    );
+    const nextVersion = Math.max(
+      Date.now(),
+      Number.isFinite(prevVersion) ? prevVersion + 1 : 1,
+    );
+    localStorage.setItem(PORTFOLIO_CACHE_VERSION_KEY, String(nextVersion));
+  } catch {
+    // Ignore localStorage access errors.
   }
 }
 

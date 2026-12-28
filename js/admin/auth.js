@@ -40,10 +40,26 @@ export function initAuth({ onAuthenticated, onSignedOut } = {}) {
   const magicLinkBtn = document.getElementById("magic-link-btn");
   const statusEl = document.getElementById("auth-status");
   const logoutBtns = document.querySelectorAll("[data-admin-logout]");
+  let activeAdminEmail = null;
+  let hasResolvedInitialAuth = false;
+
+  function notifySignedOut() {
+    const wasSignedIn = activeAdminEmail !== null;
+    activeAdminEmail = null;
+    if (wasSignedIn || !hasResolvedInitialAuth) {
+      hasResolvedInitialAuth = true;
+      if (typeof onSignedOut === "function") onSignedOut();
+    }
+  }
 
   async function enforceAllowedAdmin(user) {
     const normalizedEmail = String(user?.email || "").trim().toLowerCase();
     if (ALLOWED_ADMIN_EMAILS.has(normalizedEmail)) {
+      hasResolvedInitialAuth = true;
+      if (activeAdminEmail === normalizedEmail) {
+        return true;
+      }
+      activeAdminEmail = normalizedEmail;
       if (typeof onAuthenticated === "function") onAuthenticated(user);
       return true;
     }
@@ -55,7 +71,7 @@ export function initAuth({ onAuthenticated, onSignedOut } = {}) {
       "Access denied",
       "This account is not permitted to access the Portfolio Admin Workspace.",
     );
-    if (typeof onSignedOut === "function") onSignedOut();
+    notifySignedOut();
     return false;
   }
 
@@ -172,7 +188,7 @@ export function initAuth({ onAuthenticated, onSignedOut } = {}) {
       await supabase.auth.signOut();
       if (loginForm) loginForm.reset();
       if (statusEl) statusEl.hidden = true;
-      if (typeof onSignedOut === "function") onSignedOut();
+      notifySignedOut();
     });
   });
 
@@ -180,15 +196,15 @@ export function initAuth({ onAuthenticated, onSignedOut } = {}) {
     if (event === "SIGNED_IN" && session?.user) {
       await enforceAllowedAdmin(session.user);
     } else if (event === "SIGNED_OUT") {
-      if (typeof onSignedOut === "function") onSignedOut();
+      notifySignedOut();
     }
   });
 
   supabase.auth.getSession().then(async ({ data }) => {
     if (data?.session?.user) {
       await enforceAllowedAdmin(data.session.user);
-    } else if (typeof onSignedOut === "function") {
-      onSignedOut();
+    } else {
+      notifySignedOut();
     }
   });
 }

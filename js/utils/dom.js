@@ -266,11 +266,54 @@ export function openModalDialog(dialogEl, triggerEl = document.activeElement) {
   }
   dialogEl.classList.remove("is-closing");
 
+  const existingController = activeModalControllers.get(dialogEl);
+  if (existingController) {
+    dialogEl.removeEventListener("pointerdown", existingController.onPointerDown);
+    dialogEl.removeEventListener(
+      "pointercancel",
+      existingController.onPointerCancel,
+    );
+    dialogEl.removeEventListener("click", existingController.onBackdropClick);
+    dialogEl.removeEventListener("cancel", existingController.onNativeCancel);
+    existingController.trap.deactivate();
+    activeModalControllers.delete(dialogEl);
+  }
+
+  function isPointOutsideDialog(dialog, clientX, clientY) {
+    const rect = dialog.getBoundingClientRect();
+    return (
+      clientX < rect.left ||
+      clientX > rect.right ||
+      clientY < rect.top ||
+      clientY > rect.bottom
+    );
+  }
+
   const closeHandler = () => closeModalDialog(dialogEl);
   const trap = createFocusTrap(dialogEl, { onEscape: closeHandler });
 
+  // Require both press and release outside the dialog bounds so text-selection drags never dismiss it.
+  let startedOnBackdrop = false;
+
+  const onPointerDown = (event) => {
+    startedOnBackdrop =
+      event.button === 0 &&
+      event.target === dialogEl &&
+      isPointOutsideDialog(dialogEl, event.clientX, event.clientY);
+  };
+
+  const onPointerCancel = () => {
+    startedOnBackdrop = false;
+  };
+
   const onBackdropClick = (event) => {
-    if (event.target === dialogEl) {
+    const shouldClose =
+      startedOnBackdrop &&
+      event.target === dialogEl &&
+      isPointOutsideDialog(dialogEl, event.clientX, event.clientY) &&
+      !window.getSelection()?.toString();
+    startedOnBackdrop = false;
+    if (shouldClose) {
       closeModalDialog(dialogEl);
     }
   };
@@ -282,6 +325,8 @@ export function openModalDialog(dialogEl, triggerEl = document.activeElement) {
 
   activeModalControllers.set(dialogEl, {
     trap,
+    onPointerDown,
+    onPointerCancel,
     onBackdropClick,
     onNativeCancel,
   });
@@ -290,6 +335,8 @@ export function openModalDialog(dialogEl, triggerEl = document.activeElement) {
   document.dispatchEvent(
     new CustomEvent("ft:modal-state", { detail: { locked: true } }),
   );
+  dialogEl.addEventListener("pointerdown", onPointerDown);
+  dialogEl.addEventListener("pointercancel", onPointerCancel);
   dialogEl.addEventListener("click", onBackdropClick);
   dialogEl.addEventListener("cancel", onNativeCancel);
 
@@ -309,6 +356,8 @@ export function closeModalDialog(dialogEl) {
 
   const controller = activeModalControllers.get(dialogEl);
   if (controller) {
+    dialogEl.removeEventListener("pointerdown", controller.onPointerDown);
+    dialogEl.removeEventListener("pointercancel", controller.onPointerCancel);
     dialogEl.removeEventListener("click", controller.onBackdropClick);
     dialogEl.removeEventListener("cancel", controller.onNativeCancel);
     activeModalControllers.delete(dialogEl);

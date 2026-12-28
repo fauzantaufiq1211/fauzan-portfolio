@@ -1095,6 +1095,7 @@ hr.hairline {
   font-size: var(--text-body);
   color: var(--color-ink-on-dark-muted);
   text-decoration: none;
+  border-bottom: none;
   transition: color var(--duration-fast) ease;
 }
 
@@ -1104,6 +1105,13 @@ hr.hairline {
 .section-black a.contact-phone-link:focus-visible {
   color: #ffffff;
   text-decoration: none;
+  border-bottom: none;
+}
+
+.contact-phone-link:focus-visible,
+.section-black a.contact-phone-link:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
 }
 
 .contact-email-link,
@@ -1119,6 +1127,7 @@ hr.hairline {
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
   text-decoration-color: rgba(255, 255, 255, 0.7);
+  border-bottom: none;
   word-break: break-word;
   transition: text-decoration-color var(--duration-fast) ease;
 }
@@ -1132,6 +1141,13 @@ hr.hairline {
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
   text-decoration-color: var(--color-accent-primary);
+  border-bottom: none;
+}
+
+.contact-email-link:focus-visible,
+.section-black a.contact-email-link:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
 }
 
 .contact-profile-list {

@@ -184,6 +184,16 @@ body.admin-body {
   gap: var(--space-3);
 }
 
+.admin-user-email {
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-on-dark-muted);
+  white-space: nowrap;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .admin-account-toggle {
   display: none;
 }
@@ -248,7 +258,27 @@ body.admin-body {
   gap: var(--space-4);
 }
 
+.admin-tab-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-accent-primary);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  will-change: transform, width, height;
+}
+
+.admin-sidebar.has-tab-indicator .admin-tab-indicator.is-ready {
+  opacity: 1;
+}
+
 .admin-nav-group {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -267,6 +297,8 @@ body.admin-body {
 }
 
 .admin-tab-btn {
+  position: relative;
+  z-index: 1;
   width: 100%;
   min-height: var(--tap-target-min);
   padding: 0.625rem 0.875rem;
@@ -285,7 +317,7 @@ body.admin-body {
     color var(--duration-fast) ease;
 }
 
-.admin-tab-btn:hover {
+.admin-tab-btn:not(.is-active):hover {
   background-color: var(--color-surface-subtle);
   color: var(--color-ink-primary);
 }
@@ -293,6 +325,12 @@ body.admin-body {
 .admin-tab-btn.is-active,
 .admin-tab-btn[aria-current="page"] {
   background-color: var(--color-accent-primary);
+  color: var(--color-surface-white);
+}
+
+.admin-sidebar.has-tab-indicator .admin-tab-btn.is-active,
+.admin-sidebar.has-tab-indicator .admin-tab-btn[aria-current="page"] {
+  background-color: transparent;
   color: var(--color-surface-white);
 }
 
@@ -1220,6 +1258,7 @@ button.stat-panel:hover {
   min-height: 8.5rem;
   max-height: 18rem;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0.75rem 1rem;
   font-family: var(--font-text);
   font-size: var(--text-body);
@@ -1321,7 +1360,7 @@ button.stat-panel:hover {
 
   .admin-sidebar {
     display: none;
-    position: static;
+    position: relative;
   }
 
   .admin-sidebar[data-open="true"] {
@@ -1378,6 +1417,13 @@ button.stat-panel:hover {
 
   .admin-account-menu .btn {
     width: 100%;
+  }
+
+  .admin-user-email {
+    max-width: 100%;
+    padding-inline: 2px;
+    padding-bottom: var(--space-1);
+    color: var(--color-ink-on-dark-muted);
   }
 
   .admin-table thead {

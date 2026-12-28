@@ -130,24 +130,31 @@ a {
   transition: color var(--duration-fast) ease, text-decoration-color var(--duration-fast) ease;
 }
 
-a:not(.btn):not(.brand-monogram):not(.nav-link):not(.mobile-bottom-nav-link):not(.case-card):not(.contact-channel-card):hover,
-a:not(.btn):not(.brand-monogram):not(.nav-link):not(.mobile-bottom-nav-link):not(.case-card):not(.contact-channel-card):focus-visible {
+/* Zero-specificity :where() fallback lets component link styles own underline geometry. */
+:where(
+  a:not(.btn):not(.brand-monogram):not(.nav-link):not(.mobile-bottom-nav-link):not(.case-card):not(.contact-channel-card):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link):hover,
+  a:not(.btn):not(.brand-monogram):not(.nav-link):not(.mobile-bottom-nav-link):not(.case-card):not(.contact-channel-card):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link):focus-visible
+) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
 }
 
 /* Inside dark bands, inline prose links stay #f5f5f7 because #b54f26 text fails 4.5:1 contrast. */
-.section-dark a:not(.btn):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link),
-.section-black a:not(.btn):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link) {
+:where(
+  .section-dark a:not(.btn):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link),
+  .section-black a:not(.btn):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link)
+) {
   color: var(--color-ink-on-dark);
   text-decoration: none;
 }
 
-.section-dark a:not(.btn):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link):hover,
-.section-dark a:not(.btn):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link):focus-visible,
-.section-black a:not(.btn):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link):hover,
-.section-black a:not(.btn):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link):focus-visible {
+:where(
+  .section-dark a:not(.btn):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link):hover,
+  .section-dark a:not(.btn):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link):focus-visible,
+  .section-black a:not(.btn):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link):hover,
+  .section-black a:not(.btn):not(.contact-email-link):not(.contact-phone-link):not(.contact-profile-link):focus-visible
+) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
@@ -271,50 +278,68 @@ h3,
   border: 0;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html:not(.lenis) {
-    scroll-behavior: smooth;
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 44px, 0);
+  transition:
+    opacity 660ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 760ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
+}
+
+.reveal-delay-1 {
+  transition-delay: 110ms;
+}
+
+.reveal-delay-2 {
+  transition-delay: 220ms;
+}
+
+.reveal-delay-3 {
+  transition-delay: 330ms;
+}
+
+@media (max-width: 859px) {
+  .reveal {
+    transition:
+      opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .reveal {
-    opacity: 0;
-    transform: translateY(20px);
-    transition:
-      opacity var(--duration-reveal) var(--ease-editorial),
-      transform var(--duration-reveal) var(--ease-editorial);
-    will-change: opacity, transform;
+  .reveal[data-reveal-dir="left"] {
+    transform: translate3d(-38px, 0, 0);
+  }
+
+  .reveal[data-reveal-dir="right"] {
+    transform: translate3d(38px, 0, 0);
   }
 
   .reveal.is-visible {
     opacity: 1;
-    transform: translateY(0);
-  }
-
-  .reveal-delay-1 {
-    transition-delay: 80ms;
-  }
-
-  .reveal-delay-2 {
-    transition-delay: 160ms;
-  }
-
-  .reveal-delay-3 {
-    transition-delay: 240ms;
+    transform: translate3d(0, 0, 0);
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.lenis) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Exempt intentional marquee drift and directional .reveal motion from OS reduced-motion resets. */
 @media (prefers-reduced-motion: reduce) {
-  *:not(.marquee-viewport),
+  *:not(.marquee-viewport):not(.reveal),
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-
-  .reveal {
-    opacity: 1;
-    transform: none;
   }
 }

@@ -197,7 +197,9 @@ function showDocumentFallbackState() {
   const frame = document.getElementById("document-frame");
   const fallbackCard = document.getElementById("document-fallback-card");
   const inlineBar = document.getElementById("document-inline-bar");
+  const downloadLink = document.getElementById("document-download-link");
 
+  if (downloadLink) downloadLink.hidden = true;
   if (embedWrap) embedWrap.hidden = true;
   if (frame) frame.src = "about:blank";
   if (fallbackCard) fallbackCard.hidden = false;
@@ -224,14 +226,23 @@ export function openDocumentModal(
   const safeUrl = sanitizeUrl(url);
   if (!dialog || !frame || !safeUrl) return;
 
+  const isResume =
+    safeUrl === STATIC_ASSETS.RESUME_PDF || /resume|cv/i.test(title);
+  const downloadLabel = isResume ? "Download PDF Resume" : "Download PDF";
+
   if (titleEl) titleEl.textContent = title;
-  if (downloadLink) downloadLink.href = safeUrl;
+  [downloadLink, fallbackDownload].forEach((linkEl) => {
+    if (!linkEl) return;
+    linkEl.href = safeUrl;
+    linkEl.textContent = downloadLabel;
+    if (isResume) {
+      linkEl.setAttribute("download", "Muhammad-Fauzan-Taufiq-Resume.pdf");
+    } else {
+      linkEl.setAttribute("download", "");
+    }
+  });
   if (openLink) openLink.href = safeUrl;
   if (fallbackOpen) fallbackOpen.href = safeUrl;
-  if (fallbackDownload) fallbackDownload.href = safeUrl;
-
-  openModalDialog(dialog, triggerEl);
-  void dialog.offsetHeight;
 
   let parsedHost = "";
   try {
@@ -244,28 +255,28 @@ export function openDocumentModal(
     parsedHost === "drive.google.com" ||
     parsedHost.endsWith(".drive.google.com");
 
-  if (isGoogleDriveHost) {
-    const previewUrl = toGoogleDrivePreviewUrl(safeUrl);
-    if (embedWrap) embedWrap.hidden = false;
-    if (fallbackCard) fallbackCard.hidden = true;
-    if (inlineBar) inlineBar.hidden = false;
-    frame.src = previewUrl;
+  if (!isGoogleDriveHost && shouldUsePdfFallbackView()) {
+    showDocumentFallbackState();
+    openModalDialog(dialog, triggerEl);
     return;
   }
 
-  if (shouldUsePdfFallbackView()) {
-    showDocumentFallbackState();
+  if (downloadLink) downloadLink.hidden = false;
+  if (embedWrap) embedWrap.hidden = false;
+  if (fallbackCard) fallbackCard.hidden = true;
+  if (inlineBar) inlineBar.hidden = false;
+
+  openModalDialog(dialog, triggerEl);
+  void dialog.offsetHeight;
+
+  if (isGoogleDriveHost) {
+    frame.src = toGoogleDrivePreviewUrl(safeUrl);
     return;
   }
 
   const isSameOrigin =
     safeUrl.startsWith("/") || safeUrl.startsWith(window.location.origin);
-  const viewerUrl = isSameOrigin ? `${safeUrl}#view=FitH` : safeUrl;
-
-  if (embedWrap) embedWrap.hidden = false;
-  if (fallbackCard) fallbackCard.hidden = true;
-  if (inlineBar) inlineBar.hidden = false;
-  frame.src = viewerUrl;
+  frame.src = isSameOrigin ? `${safeUrl}#view=FitH` : safeUrl;
 }
 
 export function openResumeModal(triggerEl = document.activeElement) {
@@ -375,7 +386,9 @@ export function initModals() {
       const frame = document.getElementById("document-frame");
       const fallbackCard = document.getElementById("document-fallback-card");
       const inlineBar = document.getElementById("document-inline-bar");
+      const downloadLink = document.getElementById("document-download-link");
       if (frame) frame.src = "about:blank";
+      if (downloadLink) downloadLink.hidden = false;
       if (embedWrap) embedWrap.hidden = false;
       if (fallbackCard) fallbackCard.hidden = true;
       if (inlineBar) inlineBar.hidden = false;

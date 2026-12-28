@@ -15,6 +15,7 @@ import {
 } from "./modal-lightbox.js";
 
 const PORTFOLIO_CACHE_KEY = "ft_portfolio_sections_v2";
+const PORTFOLIO_CACHE_VERSION_KEY = "ft_portfolio_cache_ver";
 const INITIAL_SPOTLIGHT_LIMIT = 6;
 const SPOTLIGHT_LAYOUT_MODE = "masonry"; // "uniform" (Option A) or "masonry" (Option B)
 const LEGACY_SPOTLIGHT_IDS = new Set([
@@ -58,6 +59,15 @@ const SPOTLIGHT_META = {
 
 let masonryMediaBound = false;
 let memoryPortfolioCache = null;
+let memoryPortfolioCacheVersion = null;
+
+function readPortfolioCacheVersion() {
+  try {
+    return localStorage.getItem(PORTFOLIO_CACHE_VERSION_KEY) || "0";
+  } catch {
+    return "0";
+  }
+}
 
 function getMasonryColumnCount(maxCols) {
   const cap = Math.max(1, Number(maxCols) || 3);
@@ -153,7 +163,10 @@ function isSocialPostUrl(url) {
     const host = parsed.hostname.toLowerCase();
     const path = parsed.pathname;
     if (host === "instagram.com" || host.endsWith(".instagram.com")) {
-      return /^\/(?:p|reel|reels|tv)\/[^/]+/i.test(path);
+      return (
+        /^\/(?:p|reel|reels|tv|share)\/[^/]+/i.test(path) ||
+        /^\/[^/]+\/(?:p|reel|reels|tv)\/[^/]+/i.test(path)
+      );
     }
     if (host === "linkedin.com" || host.endsWith(".linkedin.com")) {
       return /^\/(?:posts|feed\/update)\/[^/]+/i.test(path);
@@ -166,8 +179,32 @@ function isSocialPostUrl(url) {
     ) {
       return /\/status\/\d+/i.test(path);
     }
-    if (host === "threads.net" || host.endsWith(".threads.net")) {
+    if (
+      host === "threads.net" ||
+      host.endsWith(".threads.net") ||
+      host === "threads.com" ||
+      host.endsWith(".threads.com")
+    ) {
       return /\/post\/[^/]+/i.test(path);
+    }
+    if (host === "fb.watch" || host.endsWith(".fb.watch")) {
+      return true;
+    }
+    if (host === "facebook.com" || host.endsWith(".facebook.com")) {
+      return (
+        /\/(?:posts|photos|photo|videos|reel|reels|watch|share|p|permalink\.php|story\.php|photo\.php)(?:\/|$)/i.test(
+          path,
+        ) ||
+        parsed.searchParams.has("story_fbid") ||
+        parsed.searchParams.has("fbid") ||
+        parsed.searchParams.has("v")
+      );
+    }
+    if (host === "tiktok.com" || host.endsWith(".tiktok.com")) {
+      if (host === "vm.tiktok.com" || host === "vt.tiktok.com") {
+        return /^\/[^/]+/i.test(path);
+      }
+      return /\/(?:video|photo)\/\d+/i.test(path) || /^\/t\/[^/]+/i.test(path);
     }
     return false;
   } catch {
@@ -179,19 +216,13 @@ function resolveExternalActionLabel(work, externalUrl) {
   const safeUrl = String(externalUrl || "").trim();
   if (!safeUrl) return "";
 
-  const isPost = isSocialPostUrl(safeUrl);
-  const isDoc = isDocumentUrl(safeUrl);
   const customLabel = String(work?.button_text || "").trim();
-  const isMismatchedPostLabel = /^view\s+post$/i.test(customLabel) && !isPost;
-  const isGenericDocLabel =
-    isDoc && /^(?:view\s+project|view\s+post|inspect)$/i.test(customLabel);
-
-  if (customLabel && !isMismatchedPostLabel && !isGenericDocLabel) {
+  if (customLabel) {
     return customLabel;
   }
 
-  if (isDoc) return "Open Document";
-  if (isPost) return "View Post";
+  if (isDocumentUrl(safeUrl)) return "Open Document";
+  if (isSocialPostUrl(safeUrl)) return "View Post";
 
   try {
     const parsed = new URL(safeUrl, window.location.origin);
@@ -209,6 +240,7 @@ function resolveExternalActionLabel(work, externalUrl) {
         "reels",
         "p",
         "tv",
+        "share",
       ]);
       if (
         segments.length === 1 &&
@@ -349,7 +381,13 @@ function normalizeSections(rawSections) {
 }
 
 async function fetchPortfolioData(forceRefresh = false) {
-  if (!forceRefresh && memoryPortfolioCache) {
+  const latestVersion = readPortfolioCacheVersion();
+
+  if (
+    !forceRefresh &&
+    memoryPortfolioCache &&
+    memoryPortfolioCacheVersion === latestVersion
+  ) {
     return memoryPortfolioCache;
   }
 
@@ -358,9 +396,16 @@ async function fetchPortfolioData(forceRefresh = false) {
       const cached = sessionStorage.getItem(PORTFOLIO_CACHE_KEY);
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          memoryPortfolioCache = parsed;
-          return parsed;
+        if (
+          parsed &&
+          !Array.isArray(parsed) &&
+          String(parsed.version ?? "") === latestVersion &&
+          Array.isArray(parsed.sections) &&
+          parsed.sections.length > 0
+        ) {
+          memoryPortfolioCache = parsed.sections;
+          memoryPortfolioCacheVersion = latestVersion;
+          return parsed.sections;
         }
       }
     } catch {
@@ -368,6 +413,7 @@ async function fetchPortfolioData(forceRefresh = false) {
     }
   }
 
+  const fetchVersion = readPortfolioCacheVersion();
   const { data, error } = await supabase
     .from(DB_TABLES.PORTFOLIO_SECTIONS)
     .select("*, works: portfolio_items(*)")
@@ -377,9 +423,13 @@ async function fetchPortfolioData(forceRefresh = false) {
 
   const normalized = normalizeSections(data);
   memoryPortfolioCache = normalized;
+  memoryPortfolioCacheVersion = fetchVersion;
 
   try {
-    sessionStorage.setItem(PORTFOLIO_CACHE_KEY, JSON.stringify(normalized));
+    sessionStorage.setItem(
+      PORTFOLIO_CACHE_KEY,
+      JSON.stringify({ version: fetchVersion, sections: normalized }),
+    );
   } catch {
     // Ignore storage quota errors.
   }
@@ -435,8 +485,8 @@ function renderSpotlightSection(sections, container, revealController) {
 
   if (spotlightSections.length === 0) {
     renderEmptyState(container, {
-      title: "No featured campaigns published",
-      message: "Featured campaigns will appear here once published.",
+      title: "No agency campaigns published",
+      message: "Agency campaign highlights will appear here once published.",
     });
     return;
   }
@@ -651,8 +701,9 @@ function renderArchiveSection(
 
   if (clientSections.length === 0 && gridWorks.length === 0) {
     renderEmptyState(container, {
-      title: "No archive projects published yet",
-      message: "Client deliverables and visual studies will appear here once published.",
+      title: "No independent projects published yet",
+      message:
+        "Freelance, volunteer, and playground projects will appear here once published.",
     });
     return;
   }
@@ -1058,11 +1109,11 @@ export async function initPortfolio(revealController) {
 
   async function loadAndRender(forceRefresh = false) {
     renderLoadingState(spotlightContainer, {
-      title: "Loading featured campaigns",
+      title: "Loading agency campaigns",
       count: 2,
     });
     renderLoadingState(archiveContainer, {
-      title: "Loading client and experimental work archive",
+      title: "Loading independent work",
       count: 3,
     });
     if (experimentalContainer) experimentalContainer.innerHTML = "";
@@ -1071,12 +1122,13 @@ export async function initPortfolio(revealController) {
       const sections = await fetchPortfolioData(forceRefresh);
       if (!sections || sections.length === 0) {
         renderEmptyState(spotlightContainer, {
-          title: "No campaigns available",
-          message: "Featured campaigns will appear here once published.",
+          title: "No agency campaigns published",
+          message: "Agency campaign highlights will appear here once published.",
         });
         renderEmptyState(archiveContainer, {
-          title: "No archive items available",
-          message: "Client and experimental projects will appear here once published.",
+          title: "No independent projects published yet",
+          message:
+            "Freelance, volunteer, and playground projects will appear here once published.",
         });
         if (experimentalContainer) experimentalContainer.innerHTML = "";
         return;
@@ -1092,12 +1144,12 @@ export async function initPortfolio(revealController) {
     } catch (error) {
       const retry = () => loadAndRender(true);
       renderErrorState(spotlightContainer, {
-        title: "Unable to load featured campaigns",
+        title: "Unable to load agency campaigns",
         message: error?.message || "Please check your connection and try again.",
         onRetry: retry,
       });
       renderErrorState(archiveContainer, {
-        title: "Unable to load curated work archive",
+        title: "Unable to load independent work",
         message: error?.message || "Please check your connection and try again.",
         onRetry: retry,
       });

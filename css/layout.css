@@ -16,6 +16,7 @@
   width: 100%;
   padding-block: var(--section-padding-y);
   position: relative;
+  overflow-x: clip;
 }
 
 .section-border-top {
@@ -1120,11 +1121,12 @@
     left: 50%;
     transform: translate3d(-50%, 0, 0);
     -webkit-transform: translate3d(-50%, 0, 0);
-    width: min(calc(100% - 24px), 420px);
+    width: min(calc(100% - 20px), 420px);
     z-index: 100;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 4px;
     padding: 6px;
     touch-action: none;
     user-select: none;
@@ -1197,14 +1199,16 @@
   .mobile-bottom-nav-link {
     position: relative;
     z-index: 1;
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 3px;
+    white-space: nowrap;
     min-height: var(--tap-target-min);
     min-width: var(--tap-target-min);
-    padding: 6px 4px;
+    padding: 6px 10px;
     border-radius: var(--radius-pill);
     background-color: transparent;
     color: var(--color-ink-primary);
@@ -1217,6 +1221,23 @@
       background-color var(--duration-fast) ease,
       color var(--duration-fast) ease,
       transform var(--duration-fast) ease;
+  }
+
+  .mobile-bottom-nav-link span {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Reserve semibold label width permanently so active font-weight shifts never jitter adjacent tabs. */
+  .mobile-bottom-nav-link span::after {
+    content: attr(data-label);
+    font-weight: var(--weight-semibold);
+    height: 0;
+    visibility: hidden;
+    overflow: hidden;
+    user-select: none;
+    pointer-events: none;
   }
 
   .mobile-bottom-nav-link:active {
@@ -1424,5 +1445,12 @@
   .ledger-row--featured,
   .ledger-row--featured:last-child {
     padding: var(--space-5);
+  }
+}
+
+@media (max-width: 359px) {
+  .mobile-bottom-nav-link {
+    padding-inline: 7px;
+    font-size: 0.6875rem;
   }
 }
