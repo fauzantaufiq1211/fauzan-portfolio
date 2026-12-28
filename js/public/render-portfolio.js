@@ -357,6 +357,10 @@ function normalizeSections(rawSections) {
           (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0),
         )
       : [];
+    const layout = String(section.layout || "slider").trim().toLowerCase();
+    const isGridLayout =
+      layout === "grid" ||
+      String(section.id || "").trim().toLowerCase() === "personal";
 
     return {
       id: String(section.id || ""),
@@ -365,13 +369,14 @@ function normalizeSections(rawSections) {
       description: normalizeDashes(section.description || ""),
       badge: normalizeDashes(section.badge || "").trim(),
       metrics: normalizeSectionMetrics(section.metrics),
-      layout: String(section.layout || "slider").trim().toLowerCase(),
+      layout,
       sort_order: section.sort_order ?? 0,
       works: works.map((item) => ({
-        title: normalizeDashes(item.title || ""),
+        title: normalizeDashes(item.title || "").trim(),
         description: normalizeDashes(item.description || ""),
-        category: normalizeDashes(item.category || ""),
-        type: normalizeDashes(item.type || "Campaign Visual"),
+        category: normalizeDashes(item.category || "").trim(),
+        // Omit synthetic Campaign Visual fallback on Personal Playground grid items.
+        type: isGridLayout ? "" : normalizeDashes(item.type || "Campaign Visual"),
         button_text: normalizeDashes(item.button_text || "").trim(),
         image_url: item.image_url || "",
         link_url: item.link_url || "",

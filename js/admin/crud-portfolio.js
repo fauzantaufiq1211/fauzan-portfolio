@@ -589,6 +589,9 @@ export async function loadPortfolioItems({
         id: String(sec.id),
         displayTitle: getSectionDisplayTitle(sec),
         items: secItems,
+        isPlayground:
+          String(sec.layout || "").trim().toLowerCase() === "grid" ||
+          String(sec.id || "").trim().toLowerCase() === "personal",
         isOrphanGroup: false,
       });
     });
@@ -603,6 +606,7 @@ export async function loadPortfolioItems({
           id: "unassigned",
           displayTitle: "Other / Unassigned Items",
           items: orphanedItems,
+          isPlayground: false,
           isOrphanGroup: true,
         });
       }
@@ -616,11 +620,15 @@ export async function loadPortfolioItems({
       return;
     }
 
-    const renderGroupTable = (groupItems) => {
+    // Tailor columns to the fields stored by each layout so rows never show filler defaults.
+    const renderGroupTable = (groupItems, { isPlayground = false } = {}) => {
       if (groupItems.length === 0) {
+        const emptyMessage = isPlayground
+          ? "No projects added to this section yet."
+          : "No deliverables added to this section yet.";
         return `
           <div class="section-items-empty" role="status">
-            <p class="text-body-sm text-secondary">No deliverables added to this section yet.</p>
+            <p class="text-body-sm text-secondary">${emptyMessage}</p>
           </div>
         `;
       }
@@ -628,51 +636,87 @@ export async function loadPortfolioItems({
       const rowsHtml = groupItems
         .map((item) => {
           const safeImg = sanitizeUrl(item.image_url);
-          const typeLabel = normalizeDashes(item.type || "Visual Artifact");
-          const titleLabel = normalizeDashes(item.title || item.type || "Untitled");
+          const actionsCellHtml = `
+            <td data-label="Actions">
+              <div class="admin-record-actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-compact"
+                  data-edit-item="${escapeHtml(item.id)}"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-subtle btn-compact"
+                  data-delete-item="${escapeHtml(item.id)}"
+                >
+                  Delete
+                </button>
+              </div>
+            </td>
+          `;
+
+          if (isPlayground) {
+            const titleLabel =
+              normalizeDashes(item.title || "").trim() || "Untitled";
+            const categoryLabel =
+              normalizeDashes(item.category || "").trim() || "-";
+
+            return `
+              <tr>
+                <td data-label="Preview">
+                  <div class="admin-thumb">
+                    ${safeImg ? `<img src="${escapeHtml(safeImg)}" alt="${escapeHtml(titleLabel)}" loading="lazy" decoding="async" />` : ""}
+                  </div>
+                </td>
+                <td data-label="Title"><strong>${escapeHtml(titleLabel)}</strong></td>
+                <td data-label="Category">${escapeHtml(categoryLabel)}</td>
+                <td data-label="Order">${item.sort_order ?? 0}</td>
+                ${actionsCellHtml}
+              </tr>
+            `;
+          }
+
+          const rawFormat = normalizeDashes(item.type || "").trim();
+          const formatLabel = rawFormat || "-";
+          const altLabel = rawFormat || "Deliverable preview";
 
           return `
             <tr>
               <td data-label="Preview">
                 <div class="admin-thumb">
-                  ${safeImg ? `<img src="${escapeHtml(safeImg)}" alt="${escapeHtml(titleLabel)}" loading="lazy" decoding="async" />` : ""}
+                  ${safeImg ? `<img src="${escapeHtml(safeImg)}" alt="${escapeHtml(altLabel)}" loading="lazy" decoding="async" />` : ""}
                 </div>
               </td>
-              <td data-label="Format">${escapeHtml(typeLabel)}</td>
-              <td data-label="Title"><strong>${escapeHtml(titleLabel)}</strong></td>
+              <td data-label="Format"><strong>${escapeHtml(formatLabel)}</strong></td>
               <td data-label="Order">${item.sort_order ?? 0}</td>
-              <td data-label="Actions">
-                <div class="admin-record-actions">
-                  <button
-                    type="button"
-                    class="btn btn-secondary btn-compact"
-                    data-edit-item="${escapeHtml(item.id)}"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-subtle btn-compact"
-                    data-delete-item="${escapeHtml(item.id)}"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </td>
+              ${actionsCellHtml}
             </tr>
           `;
         })
         .join("");
 
+      const headerCellsHtml = isPlayground
+        ? `
+            <th scope="col">Preview</th>
+            <th scope="col">Title</th>
+            <th scope="col">Category</th>
+            <th scope="col">Order</th>
+            <th scope="col">Actions</th>
+          `
+        : `
+            <th scope="col">Preview</th>
+            <th scope="col">Format</th>
+            <th scope="col">Order</th>
+            <th scope="col">Actions</th>
+          `;
+
       return `
         <table class="admin-table">
           <thead>
             <tr>
-              <th scope="col">Preview</th>
-              <th scope="col">Format</th>
-              <th scope="col">Title</th>
-              <th scope="col">Order</th>
-              <th scope="col">Actions</th>
+              ${headerCellsHtml}
             </tr>
           </thead>
           <tbody>
@@ -733,7 +777,7 @@ export async function loadPortfolioItems({
             >
               <div class="section-items-collapse-inner">
                 <div class="section-items-body">
-                  ${renderGroupTable(group.items)}
+                  ${renderGroupTable(group.items, { isPlayground: group.isPlayground })}
                 </div>
               </div>
             </div>
@@ -796,7 +840,7 @@ export async function loadPortfolioItems({
         if (typeof openConfirmModal === "function") {
           openConfirmModal({
             title: "Delete this portfolio item?",
-            message: `Remove "${normalizeDashes(record?.title || record?.type || id)}" from section "${record?.section_id || ""}"?`,
+            message: `Remove "${normalizeDashes(record?.title || "").trim() || normalizeDashes(record?.type || "").trim() || id}" from section "${record?.section_id || ""}"?`,
             triggerEl: btn,
             onConfirm: async () => {
               const { error: delErr } = await supabase

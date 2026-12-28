@@ -639,6 +639,7 @@ const PLAYGROUND_ONLY_ITEM_FIELDS = new Set([
   "description",
   "category",
 ]);
+const NON_PLAYGROUND_ONLY_ITEM_FIELDS = new Set(["type"]);
 
 function isPlaygroundSectionId(sectionId) {
   const normalizedId = String(sectionId || "").trim();
@@ -1178,9 +1179,14 @@ async function openFormModal(
       const isPlaygroundOnly =
         table === DB_TABLES.PORTFOLIO_ITEMS &&
         PLAYGROUND_ONLY_ITEM_FIELDS.has(field.key);
-      const playgroundAttr = isPlaygroundOnly
+      const isNonPlaygroundOnly =
+        table === DB_TABLES.PORTFOLIO_ITEMS &&
+        NON_PLAYGROUND_ONLY_ITEM_FIELDS.has(field.key);
+      const conditionalFieldAttr = isPlaygroundOnly
         ? ' data-playground-only="true"'
-        : "";
+        : isNonPlaygroundOnly
+          ? ' data-non-playground-only="true"'
+          : "";
 
       const hintHtml = field.hint
         ? `<p class="form-hint">${escapeHtml(field.hint)}</p>`
@@ -1515,7 +1521,7 @@ async function openFormModal(
 
       if (field.type === "textarea") {
         return `
-          <div class="form-group"${playgroundAttr}>
+          <div class="form-group"${conditionalFieldAttr}>
             <label for="${escapeHtml(inputId)}" class="form-label">${escapeHtml(field.label)}</label>
             <textarea
               id="${escapeHtml(inputId)}"
@@ -1530,7 +1536,7 @@ async function openFormModal(
       }
 
       return `
-        <div class="form-group"${playgroundAttr}>
+        <div class="form-group"${conditionalFieldAttr}>
           <label for="${escapeHtml(inputId)}" class="form-label">${escapeHtml(field.label)}</label>
           ${hintHtml}
           <input
@@ -1654,21 +1660,31 @@ async function openFormModal(
   const urlInput = document.getElementById("crud-field-image_url");
   const sectionSelect = document.getElementById("crud-field-section_id");
 
+  function setConditionalFieldGroupVisible(groupEl, isVisible) {
+    groupEl.hidden = !isVisible;
+    groupEl.querySelectorAll("input, textarea, select").forEach((control) => {
+      control.disabled = !isVisible;
+      if (isVisible) {
+        control.removeAttribute("aria-disabled");
+      } else {
+        control.setAttribute("aria-disabled", "true");
+      }
+    });
+  }
+
+  // Keep inactive section fields disabled so keyboard Tab order and validation skip them.
   function syncPlaygroundOnlyFields(sectionId) {
-    const showFields = isPlaygroundSectionId(sectionId);
+    const isPlayground = isPlaygroundSectionId(sectionId);
     fieldsContainer
       .querySelectorAll('[data-playground-only="true"]')
-      .forEach((groupEl) => {
-        groupEl.hidden = !showFields;
-        groupEl.querySelectorAll("input, textarea, select").forEach((control) => {
-          control.disabled = !showFields;
-          if (showFields) {
-            control.removeAttribute("aria-disabled");
-          } else {
-            control.setAttribute("aria-disabled", "true");
-          }
-        });
-      });
+      .forEach((groupEl) =>
+        setConditionalFieldGroupVisible(groupEl, isPlayground),
+      );
+    fieldsContainer
+      .querySelectorAll('[data-non-playground-only="true"]')
+      .forEach((groupEl) =>
+        setConditionalFieldGroupVisible(groupEl, !isPlayground),
+      );
   }
 
   if (table === DB_TABLES.PORTFOLIO_ITEMS) {
@@ -2232,13 +2248,14 @@ function initAdminModalsAndControls() {
         record.icon_url = null;
       }
 
-      if (
-        table === DB_TABLES.PORTFOLIO_ITEMS &&
-        !isPlaygroundSectionId(record.section_id)
-      ) {
-        record.title = null;
-        record.description = null;
-        record.category = null;
+      if (table === DB_TABLES.PORTFOLIO_ITEMS) {
+        if (isPlaygroundSectionId(record.section_id)) {
+          record.type = null;
+        } else {
+          record.title = null;
+          record.description = null;
+          record.category = null;
+        }
       }
 
       if (mode === "edit") {
