@@ -1,4 +1,9 @@
 import { initScrollReveal } from "../utils/observer.js";
+import {
+  getCookieConsent,
+  initAnalyticsFromConsent,
+  setCookieConsent,
+} from "./analytics.js";
 import { initContactForm } from "./contact-form.js";
 import { initModals } from "./modal-lightbox.js";
 import { initPortfolio } from "./render-portfolio.js";
@@ -624,6 +629,103 @@ function initNavigation() {
   }
 }
 
+function initCookieConsentBanner(reducedMotionQuery) {
+  const initialConsent = initAnalyticsFromConsent();
+  const banner = document.getElementById("cookie-banner");
+  const titleEl = document.getElementById("cookie-banner-title");
+  const statusEl = document.getElementById("cookie-banner-status");
+  const acceptBtn = document.getElementById("cookie-accept-btn");
+  const declineBtn = document.getElementById("cookie-decline-btn");
+  const preferencesBtn = document.getElementById("open-cookie-preferences");
+
+  if (!banner) return;
+
+  let hideTimerId = 0;
+  let lastTriggerEl = null;
+
+  function syncConsentStatusBadge(showStatus) {
+    if (!statusEl) return;
+    const consent = getCookieConsent();
+    if (!showStatus || !consent) {
+      statusEl.hidden = true;
+      statusEl.textContent = "";
+      return;
+    }
+    statusEl.textContent =
+      consent === "accepted"
+        ? "Current setting: Analytics enabled"
+        : "Current setting: Essential only";
+    statusEl.hidden = false;
+  }
+
+  function openBanner({ showStatus = false, focusBanner = false } = {}) {
+    window.clearTimeout(hideTimerId);
+    hideTimerId = 0;
+    syncConsentStatusBadge(showStatus);
+
+    if (banner.hidden) {
+      banner.hidden = false;
+      window.requestAnimationFrame(() => {
+        banner.classList.add("is-visible");
+      });
+    } else {
+      banner.classList.add("is-visible");
+    }
+
+    if (focusBanner) {
+      window.requestAnimationFrame(() => {
+        (titleEl || declineBtn || acceptBtn)?.focus();
+      });
+    }
+  }
+
+  function closeBanner({ restoreFocus = false } = {}) {
+    window.clearTimeout(hideTimerId);
+    banner.classList.remove("is-visible");
+
+    const finalizeHide = () => {
+      hideTimerId = 0;
+      banner.hidden = true;
+      if (restoreFocus && lastTriggerEl?.focus) {
+        lastTriggerEl.focus();
+        lastTriggerEl = null;
+      }
+    };
+
+    if (reducedMotionQuery?.matches) {
+      finalizeHide();
+      return;
+    }
+    hideTimerId = window.setTimeout(finalizeHide, 240);
+  }
+
+  acceptBtn?.addEventListener("click", () => {
+    setCookieConsent("accepted");
+    closeBanner({ restoreFocus: Boolean(lastTriggerEl) });
+  });
+
+  declineBtn?.addEventListener("click", () => {
+    setCookieConsent("declined");
+    closeBanner({ restoreFocus: Boolean(lastTriggerEl) });
+  });
+
+  preferencesBtn?.addEventListener("click", () => {
+    lastTriggerEl = preferencesBtn;
+    openBanner({ showStatus: true, focusBanner: true });
+  });
+
+  banner.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && getCookieConsent() !== null) {
+      event.preventDefault();
+      closeBanner({ restoreFocus: Boolean(lastTriggerEl) });
+    }
+  });
+
+  if (initialConsent === null) {
+    openBanner({ showStatus: false, focusBanner: false });
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   document.documentElement.classList.add("has-custom-smooth-scroll");
   const reducedMotionQuery = window.matchMedia(
@@ -645,6 +747,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   initNavigation();
   initModals();
+  initCookieConsentBanner(reducedMotionQuery);
   initContactForm();
   initPortfolio(revealController);
   initProfile(revealController);

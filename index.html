@@ -42,12 +42,6 @@
     <link rel="stylesheet" href="/css/reset.css" />
     <link rel="stylesheet" href="/css/layout.css" />
     <link rel="stylesheet" href="/css/components.css" />
-
-    <script
-      async
-      src="https://www.googletagmanager.com/gtag/js?id=G-YBND9SSY72"
-    ></script>
-    <script type="module" src="/js/public/analytics.js"></script>
   </head>
 
   <body>
@@ -812,6 +806,13 @@
                 >
                   Privacy Policy
                 </button>
+                <button
+                  type="button"
+                  class="text-link-btn footer-legal-link"
+                  id="open-cookie-preferences"
+                >
+                  Cookie Preferences
+                </button>
               </div>
             </div>
           </footer>
@@ -1097,6 +1098,54 @@
       </div>
       <div id="legal-body" class="modal-body" data-lenis-prevent></div>
     </dialog>
+
+    <aside
+      id="cookie-banner"
+      class="cookie-banner"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="cookie-banner-title"
+      aria-describedby="cookie-banner-desc"
+      hidden
+    >
+      <div class="cookie-banner-header">
+        <h2 id="cookie-banner-title" class="cookie-banner-title" tabindex="-1">
+          Cookie preferences
+        </h2>
+        <span
+          id="cookie-banner-status"
+          class="cookie-banner-status"
+          hidden
+        ></span>
+      </div>
+      <p id="cookie-banner-desc" class="cookie-banner-desc">
+        This site uses optional Google Analytics cookies to understand general
+        traffic. Analytics stay off unless you accept. Read the
+        <button
+          type="button"
+          class="cookie-policy-link"
+          data-open-legal="privacy"
+        >
+          Privacy Policy</button
+        >.
+      </p>
+      <div class="cookie-banner-actions">
+        <button
+          type="button"
+          id="cookie-decline-btn"
+          class="btn btn-cookie-secondary"
+        >
+          Essential Only
+        </button>
+        <button
+          type="button"
+          id="cookie-accept-btn"
+          class="btn btn-primary btn-cookie-primary"
+        >
+          Accept Analytics
+        </button>
+      </div>
+    </aside>
 
     <script type="module" src="/js/public/main.js"></script>
   </body>

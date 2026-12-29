@@ -46,33 +46,36 @@ const LEGAL_DOCUMENTS = {
   },
   privacy: {
     title: "Privacy Policy",
-    updated: "Last updated: November 2026",
+    updated: "Last updated: December 2026",
     html: `
       <div class="legal-prose">
         <section class="legal-section">
-          <h4>1. Data Controller</h4>
-          <p>Muhammad Fauzan Taufiq operates <strong>fauzantaufiq.id</strong>. This policy explains what personal data is collected when you submit a project inquiry or browse this portfolio.</p>
+          <h4>1. Scope</h4>
+          <p>This Privacy Policy applies to <strong>fauzantaufiq.id</strong>, the personal portfolio website of Muhammad Fauzan Taufiq. This site does not sell personal data or run third-party advertising networks.</p>
         </section>
         <section class="legal-section">
-          <h4>2. Information Collected</h4>
-          <ul>
-            <li><strong>Inquiry Data:</strong> When you submit the contact form, your Full Name, Email Address, Phone or WhatsApp Number, and Project Brief are stored in a secured database solely to respond to your inquiry.</li>
-            <li><strong>Analytics Data:</strong> Anonymous traffic diagnostics (page views, device type, and session duration) are collected via Google Analytics to evaluate site performance.</li>
-          </ul>
+          <h4>2. Information You Voluntarily Provide</h4>
+          <p>When you submit the contact form, the site stores your <strong>name</strong>, <strong>email address</strong>, <strong>phone or WhatsApp number</strong>, and <strong>message</strong> in Supabase strictly so I can reply to your project or hiring inquiry. Submitted contact details are never added to marketing lists or shared with third-party brokers.</p>
         </section>
         <section class="legal-section">
-          <h4>3. Infrastructure Partners</h4>
-          <p>This site relies on trusted infrastructure providers bound by strict data protection obligations:</p>
-          <ul>
-            <li><strong>Vercel:</strong> Static hosting and edge delivery.</li>
-            <li><strong>Supabase:</strong> PostgreSQL database with Row-Level Security (RLS) policies protecting inquiry records.</li>
-            <li><strong>Cloudflare:</strong> DNS routing, TLS encryption, and DDoS mitigation.</li>
-            <li><strong>Google Analytics:</strong> Aggregated visitor telemetry.</li>
-          </ul>
+          <h4>3. Optional Analytics Cookies (Consent-Based)</h4>
+          <p>Google Analytics 4 cookies (<code>_ga</code> and <code>_ga_*</code>) are disabled by default and load only after you choose <strong>Accept Analytics</strong> in the cookie banner. You can decline analytics on arrival or change your decision at any time through <strong>Cookie Preferences</strong> in the footer, which stops further GA4 tracking and clears analytics cookies.</p>
         </section>
         <section class="legal-section">
-          <h4>4. Your Data Rights</h4>
-          <p>You may request access to, correction of, or permanent deletion of any inquiry data you have submitted by emailing <a href="mailto:contact@fauzantaufiq.id">contact@fauzantaufiq.id</a>.</p>
+          <h4>4. Essential Storage and Security Infrastructure</h4>
+          <p>This site uses essential browser storage (<code>localStorage</code> and <code>sessionStorage</code>) to save your cookie preference, cache published portfolio content temporarily during a visit, sync published cache updates, and enforce a 60-second contact form cooldown. Hosting and edge security run on Vercel and Cloudflare, which handle standard network delivery and DDoS mitigation. Cloudflare may set strictly necessary security cookies such as <code>cf_clearance</code> or <code>__cf_bm</code> only when a security challenge is triggered.</p>
+        </section>
+        <section class="legal-section">
+          <h4>5. External Links and Embedded Documents</h4>
+          <p>External profile links (LinkedIn, Behance, Instagram, and WhatsApp) and externally hosted document links (such as Google Drive or Google Docs) are governed by those providers' own privacy policies. The downloadable Resume PDF is hosted directly on <strong>fauzantaufiq.id</strong>.</p>
+        </section>
+        <section class="legal-section">
+          <h4>6. Data Retention and Your Rights</h4>
+          <p>Inquiry records are kept only as long as needed to handle correspondence and follow-up project discussions. Aligned with Indonesia's Personal Data Protection Law (UU PDP) and GDPR principles, you may request access to, correction of, or deletion of your submitted inquiry data at any time by emailing <a href="mailto:contact@fauzantaufiq.id">contact@fauzantaufiq.id</a>.</p>
+        </section>
+        <section class="legal-section">
+          <h4>7. Policy Updates</h4>
+          <p>This policy may be revised when site features or infrastructure change. The revision date at the top of this dialog reflects the latest update.</p>
         </section>
       </div>
     `,
