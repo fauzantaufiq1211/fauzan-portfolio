@@ -13,69 +13,80 @@ let activeLightboxTrigger = null;
 const LEGAL_DOCUMENTS = {
   terms: {
     title: "Terms of Service",
-    updated: "Last updated: November 2026",
+    updated: "Last updated: December 30, 2026",
     html: `
       <div class="legal-prose">
         <section class="legal-section">
-          <h4>1. Scope of Use</h4>
-          <p>Welcome to <strong>fauzantaufiq.id</strong>. By accessing this portfolio website, you agree to these Terms of Service. If you disagree with any part of these terms, please discontinue use of the site.</p>
+          <h4>1. Acceptance of Terms</h4>
+          <p>By visiting or using <strong>fauzantaufiq.id</strong>, you agree to these Terms of Service. If you do not agree with these terms, please stop using this website.</p>
         </section>
         <section class="legal-section">
-          <h4>2. Intellectual Property Rights</h4>
-          <p>Unless credited to a specific client or public institution, Muhammad Fauzan Taufiq owns the intellectual property rights for the portfolio layout, source code, project narratives, and original visual assets on this site. Client campaign visuals remain the property of their respective brand owners and are displayed strictly for professional portfolio demonstration.</p>
+          <h4>2. Purpose of the Site</h4>
+          <p>This website presents the professional portfolio of Muhammad Fauzan Taufiq, including selected campaigns, independent projects, work history, education, capabilities, and a contact form for project or hiring inquiries.</p>
         </section>
         <section class="legal-section">
-          <h4>3. Usage Restrictions</h4>
-          <p>Visitors are not permitted to:</p>
-          <ul>
-            <li>Republish, redistribute, or sell visual portfolio assets without prior written consent.</li>
-            <li>Use automated scraping tools or attempt unauthorized access to the administrative backend.</li>
-            <li>Misrepresent displayed client campaigns or visual identities as their own work.</li>
-          </ul>
+          <h4>3. Intellectual Property and Content Boundaries</h4>
+          <p>Personal branding, the FT monogram, portrait photographs, resume files, and project narratives on this site are <strong>All Rights Reserved</strong> to Muhammad Fauzan Taufiq. Displayed client campaigns and public program visuals remain subject to the rights of their respective organizations, and third-party names, logos, and trademarks belong to their owners. Any separately licensed source code for this website does not grant rights to reuse personal content, portraits, resume files, or client visuals.</p>
         </section>
         <section class="legal-section">
-          <h4>4. Accuracy and External Links</h4>
-          <p>Featured projects reflect real deliverables and reported campaign outcomes at the time of publication. This website links to external platforms including LinkedIn, Behance, Instagram, and client websites, which operate under their own terms and privacy policies.</p>
+          <h4>4. Permitted Use and Contact Form Submissions</h4>
+          <p>You may browse this website for lawful evaluation and professional communication. You must not scrape content abusively, probe or disrupt infrastructure, or bypass security controls. Contact form submissions must contain accurate, genuine inquiries. Spam, bulk promotions, malicious links, and automated attempts to bypass the form cooldown are prohibited.</p>
         </section>
         <section class="legal-section">
-          <h4>5. Limitation of Liability</h4>
-          <p>This website is provided on an "as is" basis for portfolio evaluation and professional inquiries. Muhammad Fauzan Taufiq is not liable for indirect or consequential damages arising from your access to or use of this site.</p>
+          <h4>5. No Binding Contract or Confidentiality Guarantee</h4>
+          <p>Submitting an inquiry or viewing this portfolio does not create a client relationship, employment offer, agency agreement, or non-disclosure obligation. Any project scope, fee, or confidentiality commitment begins only when both parties sign a separate written agreement.</p>
+        </section>
+        <section class="legal-section">
+          <h4>6. Project Accuracy and External Links</h4>
+          <p>Featured work reflects real deliverables completed within specific roles, teams, and timeframes. Portfolio entries may be updated or archived over time. Outbound links to external profiles, client sites, or hosted documents are provided for reference only, and those external services operate under their own terms.</p>
+        </section>
+        <section class="legal-section">
+          <h4>7. Disclaimer and Limitation of Liability</h4>
+          <p>This website is provided on an "as is" and "as available" basis without warranties of any kind. To the fullest extent permitted by law, Muhammad Fauzan Taufiq is not liable for any indirect, incidental, or consequential damages resulting from your access to or use of this site.</p>
+        </section>
+        <section class="legal-section">
+          <h4>8. Governing Law</h4>
+          <p>These Terms of Service are governed by and interpreted under the laws of the Republic of Indonesia.</p>
+        </section>
+        <section class="legal-section">
+          <h4>9. Updates and Contact</h4>
+          <p>These terms may be revised when site features or policies change, with the revision date shown above. Questions about these terms can be sent to <a href="mailto:contact@fauzantaufiq.id">contact@fauzantaufiq.id</a>.</p>
         </section>
       </div>
     `,
   },
   privacy: {
     title: "Privacy Policy",
-    updated: "Last updated: December 2026",
+    updated: "Last updated: December 30, 2026",
     html: `
       <div class="legal-prose">
         <section class="legal-section">
           <h4>1. Scope</h4>
-          <p>This Privacy Policy applies to <strong>fauzantaufiq.id</strong>, the personal portfolio website of Muhammad Fauzan Taufiq. This site does not sell personal data or run third-party advertising networks.</p>
+          <p>This Privacy Policy applies to <strong>fauzantaufiq.id</strong>, the personal portfolio website operated by Muhammad Fauzan Taufiq. This site does not sell personal data or run third-party advertising networks.</p>
         </section>
         <section class="legal-section">
           <h4>2. Information You Voluntarily Provide</h4>
-          <p>When you submit the contact form, the site stores your <strong>name</strong>, <strong>email address</strong>, <strong>phone or WhatsApp number</strong>, and <strong>message</strong> in Supabase strictly so I can reply to your project or hiring inquiry. Submitted contact details are never added to marketing lists or shared with third-party brokers.</p>
+          <p>When you submit the contact form, the site stores your <strong>name</strong>, <strong>email address</strong>, <strong>phone or WhatsApp number</strong>, and <strong>message</strong> in Supabase strictly to reply to inquiries, collaborations, or hiring opportunities. Submitted contact details are never added to marketing lists or shared with advertisers.</p>
         </section>
         <section class="legal-section">
-          <h4>3. Optional Analytics Cookies (Consent-Based)</h4>
-          <p>Google Analytics 4 cookies (<code>_ga</code> and <code>_ga_*</code>) are disabled by default and load only after you choose <strong>Accept Analytics</strong> in the cookie banner. You can decline analytics on arrival or change your decision at any time through <strong>Cookie Preferences</strong> in the footer, which stops further GA4 tracking and clears analytics cookies.</p>
+          <h4>3. Analytics Cookies (Google Analytics 4)</h4>
+          <p>Google Analytics 4 loads automatically on the public portfolio and sets first-party cookies (<code>_ga</code> and <code>_ga_*</code>) to measure aggregated visitor trends such as page views and traffic sources. Google Analytics is never loaded on the private admin dashboard. You can block or limit analytics tracking at any time through your browser cookie or tracking settings, a content blocker, or the Google Analytics Opt-Out Browser Add-on without losing access to this site.</p>
         </section>
         <section class="legal-section">
-          <h4>4. Essential Storage and Security Infrastructure</h4>
-          <p>This site uses essential browser storage (<code>localStorage</code> and <code>sessionStorage</code>) to save your cookie preference, cache published portfolio content temporarily during a visit, sync published cache updates, and enforce a 60-second contact form cooldown. Hosting and edge security run on Vercel and Cloudflare, which handle standard network delivery and DDoS mitigation. Cloudflare may set strictly necessary security cookies such as <code>cf_clearance</code> or <code>__cf_bm</code> only when a security challenge is triggered.</p>
+          <h4>4. Essential Browser Storage and Security Infrastructure</h4>
+          <p>This site uses essential browser storage (<code>localStorage</code> and <code>sessionStorage</code>) for a temporary portfolio session cache, cross-tab published cache synchronization, and a 60-second contact form anti-spam cooldown. Hosting and edge security run on Vercel and Cloudflare, which process standard operational request metadata for delivery and abuse protection. Cloudflare may set strictly necessary security cookies such as <code>cf_clearance</code> or <code>__cf_bm</code> when security protections or bot challenges trigger.</p>
         </section>
         <section class="legal-section">
           <h4>5. External Links and Embedded Documents</h4>
-          <p>External profile links (LinkedIn, Behance, Instagram, and WhatsApp) and externally hosted document links (such as Google Drive or Google Docs) are governed by those providers' own privacy policies. The downloadable Resume PDF is hosted directly on <strong>fauzantaufiq.id</strong>.</p>
+          <p>Outbound links to external profiles (LinkedIn, Behance, Instagram, and WhatsApp) and externally hosted documents (such as Google Drive or Google Docs) follow those providers' privacy policies. The built-in Resume PDF is hosted directly on <strong>fauzantaufiq.id</strong>.</p>
         </section>
         <section class="legal-section">
           <h4>6. Data Retention and Your Rights</h4>
-          <p>Inquiry records are kept only as long as needed to handle correspondence and follow-up project discussions. Aligned with Indonesia's Personal Data Protection Law (UU PDP) and GDPR principles, you may request access to, correction of, or deletion of your submitted inquiry data at any time by emailing <a href="mailto:contact@fauzantaufiq.id">contact@fauzantaufiq.id</a>.</p>
+          <p>Inquiry records are retained only as long as needed to handle correspondence and follow-up discussions, while analytics data retention follows the configured Google Analytics schedule. Aligned with Indonesia's Personal Data Protection Law (UU PDP) and GDPR where applicable, you may request access to, correction of, or deletion of your inquiry data by emailing <a href="mailto:contact@fauzantaufiq.id">contact@fauzantaufiq.id</a>.</p>
         </section>
         <section class="legal-section">
           <h4>7. Policy Updates</h4>
-          <p>This policy may be revised when site features or infrastructure change. The revision date at the top of this dialog reflects the latest update.</p>
+          <p>This policy may be updated when site features or infrastructure change. The revision date at the top of this dialog reflects the latest changes.</p>
         </section>
       </div>
     `,

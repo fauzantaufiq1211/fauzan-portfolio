@@ -20,8 +20,9 @@ Before editing any file in this repository, read documents in this exact order:
 * `js/vendor/`: Locally bundled ES modules (`supabase-js.js`, `lenis.js`) built by `scripts/vendor.mjs` so CSP stays `script-src 'self'`.
 * `js/config/supabase-client.js`: Supabase client and table/bucket constants (`DB_TABLES.MESSAGES = "messages"`, `STORAGE_BUCKETS.PORTFOLIO_IMAGES = "portfolio-images"`).
 * `js/utils/dom.js`: `sanitizeRichText`, `formatRichTextHtml`, `sanitizeUrl`, `normalizeDashes`, safe DOM helpers.
-* `js/public/main.js`: `rAF`-throttled scroll listener, navbar transition, `IntersectionObserver` scroll-zone & progress bar, desktop-only Lenis init, modal init, and fault-isolated dynamic import of `js/public/privacy-consent.js`.
-* `js/public/privacy-consent.js`: Opt-in GA4 prior-blocking consent module loaded asynchronously after critical UI boot so ad-blockers never abort `main.js`.
+* `js/utils/observer.js`: Progressive-enhancement `IntersectionObserver` arming `html.reveal-ready` before observing `.reveal` elements so static sections remain visible if JS fails.
+* `js/public/main.js`: `rAF`-throttled scroll listener, navbar transition, `IntersectionObserver` scroll-zone & progress bar, desktop-only Lenis init, modal init.
+* `js/public/analytics.js`: Standalone non-blocking GA4 module (`G-YBND9SSY72`) loaded via its own `<script type="module">` tag on `index.html` (never imported by `main.js` and never loaded on `admin.html`) with silent `onerror` handling so ad-blockers cannot disrupt page boot.
 * `js/public/render-portfolio.js`: Spotlight, metrics, client archive, and experimental archive rendering (no added DB columns).
 * `js/public/render-profile.js`: Competencies (`COMPETENCY_GROUP_HEADINGS`), experience, education.
 * `js/public/modal-lightbox.js`: Image lightbox, CV PDF preview modal (with persistent Safari fallback), legal dialogs.
