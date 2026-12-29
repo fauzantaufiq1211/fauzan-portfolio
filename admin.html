@@ -63,11 +63,12 @@
           <h1 id="auth-heading" class="text-heading-sm">
             Portfolio Admin Workspace
           </h1>
-          <p class="text-body-sm text-secondary">
-            Sign in with your administrator credentials or request a Supabase
-            Magic Link.
+          <p id="auth-subheading" class="text-body-sm text-secondary">
+            Sign in with your administrator email and password.
           </p>
         </header>
+
+        <div id="auth-status" class="form-status" hidden></div>
 
         <form id="login-form" class="form-stack" novalidate>
           <div class="form-group">
@@ -107,14 +108,135 @@
             </div>
           </div>
 
-          <div id="auth-status" class="form-status" hidden></div>
-
           <div class="auth-actions">
             <button type="submit" id="login-submit-btn" class="btn btn-primary">
-              Sign In with Password
+              Sign In
             </button>
-            <button type="button" id="magic-link-btn" class="btn btn-secondary">
-              Send Magic Link
+          </div>
+        </form>
+
+        <form id="mfa-verify-form" class="form-stack" novalidate hidden>
+          <div id="mfa-factor-group" class="form-group" hidden>
+            <label for="mfa-factor-select" class="form-label"
+              >Authenticator Device</label
+            >
+            <select id="mfa-factor-select" class="form-select"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="mfa-verify-code" class="form-label"
+              >6-Digit Authenticator Code</label
+            >
+            <input
+              type="text"
+              id="mfa-verify-code"
+              name="code"
+              class="form-input mfa-code-input"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              pattern="[0-9]{6}"
+              placeholder="000000"
+              required
+            />
+          </div>
+
+          <div class="auth-actions">
+            <button
+              type="submit"
+              id="mfa-verify-submit-btn"
+              class="btn btn-primary"
+            >
+              Verify Code
+            </button>
+            <button
+              type="button"
+              id="mfa-verify-signout-btn"
+              class="btn btn-secondary"
+            >
+              Sign Out
+            </button>
+          </div>
+        </form>
+
+        <form id="mfa-setup-form" class="form-stack" novalidate hidden>
+          <div
+            id="mfa-setup-loading"
+            class="mfa-setup-loading"
+            role="status"
+            aria-live="polite"
+            hidden
+          >
+            <p class="text-body-sm text-secondary">
+              Generating authenticator QR code...
+            </p>
+          </div>
+
+          <div id="mfa-setup-content" class="form-stack" hidden>
+            <div class="mfa-qr-section">
+              <div
+                id="mfa-setup-qr"
+                class="mfa-qr-frame"
+                role="img"
+                aria-label="Authenticator QR code"
+              ></div>
+            </div>
+
+            <div class="mfa-secret-block">
+              <span class="form-label">Manual Setup Key</span>
+              <div class="mfa-secret-row">
+                <code id="mfa-setup-secret" class="mfa-secret-code"></code>
+                <button
+                  type="button"
+                  id="mfa-setup-copy-btn"
+                  class="btn btn-secondary btn-compact mfa-copy-btn"
+                >
+                  Copy Key
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="mfa-setup-code" class="form-label"
+                >6-Digit Authenticator Code</label
+              >
+              <input
+                type="text"
+                id="mfa-setup-code"
+                name="code"
+                class="form-input mfa-code-input"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                maxlength="6"
+                pattern="[0-9]{6}"
+                placeholder="000000"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="auth-actions">
+            <button
+              type="submit"
+              id="mfa-setup-submit-btn"
+              class="btn btn-primary"
+            >
+              Verify &amp; Enable 2FA
+            </button>
+            <button
+              type="button"
+              id="mfa-setup-retry-btn"
+              class="btn btn-secondary"
+              hidden
+            >
+              Retry Setup
+            </button>
+            <button
+              type="button"
+              id="mfa-setup-cancel-btn"
+              class="btn btn-secondary"
+            >
+              Cancel &amp; Sign Out
             </button>
           </div>
         </form>
@@ -188,6 +310,13 @@
                 class="admin-user-email"
                 hidden
               ></span>
+              <button
+                type="button"
+                id="admin-mfa-btn"
+                class="btn btn-subtle btn-compact"
+              >
+                2FA Security
+              </button>
               <a
                 href="/"
                 target="_blank"
@@ -609,6 +738,169 @@
         </button>
         <button type="button" id="confirm-accept-btn" class="btn btn-primary">
           Confirm Delete
+        </button>
+      </div>
+    </dialog>
+
+    <dialog
+      id="mfa-security-dialog"
+      class="modal-dialog"
+      data-lenis-prevent
+      aria-labelledby="mfa-security-dialog-title"
+    >
+      <div class="modal-header">
+        <h3 id="mfa-security-dialog-title" class="modal-title">
+          Two-Factor Security
+        </h3>
+        <button
+          type="button"
+          class="btn btn-subtle btn-compact"
+          data-close-dialog
+          aria-label="Close Two-Factor Security"
+        >
+          Close
+        </button>
+      </div>
+      <div class="modal-body mfa-security-body">
+        <div id="mfa-dialog-status" class="form-status" hidden></div>
+
+        <div class="mfa-section-header">
+          <div>
+            <p class="text-body-sm"><strong>Active Authenticators</strong></p>
+            <p class="text-caption">
+              Enroll a backup authenticator app so you keep access if you switch
+              devices.
+            </p>
+          </div>
+          <button
+            type="button"
+            id="mfa-add-device-btn"
+            class="btn btn-primary btn-compact"
+          >
+            Add Backup Authenticator
+          </button>
+        </div>
+
+        <div id="mfa-factors-list" aria-live="polite"></div>
+
+        <section
+          id="mfa-enroll-panel"
+          class="mfa-enroll-panel"
+          aria-labelledby="mfa-enroll-heading"
+          hidden
+        >
+          <h4 id="mfa-enroll-heading" class="text-body">
+            <strong>Add Backup Authenticator</strong>
+          </h4>
+
+          <form id="mfa-backup-name-form" class="form-stack" novalidate>
+            <div class="form-group">
+              <label for="mfa-backup-name" class="form-label"
+                >Device Name</label
+              >
+              <input
+                type="text"
+                id="mfa-backup-name"
+                name="device_name"
+                class="form-input"
+                value="Backup Authenticator"
+                placeholder="Backup Authenticator"
+                maxlength="48"
+                required
+              />
+            </div>
+            <div class="mfa-inline-actions">
+              <button
+                type="submit"
+                id="mfa-generate-backup-btn"
+                class="btn btn-primary btn-compact"
+              >
+                Generate QR Code
+              </button>
+              <button
+                type="button"
+                id="mfa-cancel-backup-name-btn"
+                class="btn btn-subtle btn-compact"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+
+          <form
+            id="mfa-backup-verify-form"
+            class="form-stack"
+            novalidate
+            hidden
+          >
+            <p class="text-body-sm text-secondary">
+              Scan this QR code with your backup authenticator app, then enter
+              the 6-digit code to activate it.
+            </p>
+
+            <div class="mfa-qr-section">
+              <div
+                id="mfa-backup-qr"
+                class="mfa-qr-frame"
+                role="img"
+                aria-label="Backup authenticator QR code"
+              ></div>
+            </div>
+
+            <div class="mfa-secret-block">
+              <span class="form-label">Manual Setup Key</span>
+              <div class="mfa-secret-row">
+                <code id="mfa-backup-secret" class="mfa-secret-code"></code>
+                <button
+                  type="button"
+                  id="mfa-backup-copy-btn"
+                  class="btn btn-secondary btn-compact mfa-copy-btn"
+                >
+                  Copy Key
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="mfa-backup-code" class="form-label"
+                >6-Digit Verification Code</label
+              >
+              <input
+                type="text"
+                id="mfa-backup-code"
+                name="backup_code"
+                class="form-input mfa-code-input"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                maxlength="6"
+                pattern="[0-9]{6}"
+                placeholder="000000"
+                required
+              />
+            </div>
+
+            <div class="mfa-inline-actions">
+              <button
+                type="submit"
+                id="mfa-backup-verify-btn"
+                class="btn btn-primary btn-compact"
+              >
+                Verify &amp; Add Device
+              </button>
+              <button
+                type="button"
+                id="mfa-cancel-backup-verify-btn"
+                class="btn btn-subtle btn-compact"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-subtle" data-close-dialog>
+          Done
         </button>
       </div>
     </dialog>

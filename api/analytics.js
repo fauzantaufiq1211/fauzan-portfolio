@@ -133,6 +133,18 @@ async function fetchGoogleAccessToken(clientEmail, rawPrivateKey, scopes) {
   return tokenJson.access_token;
 }
 
+function decodeJwtPayload(token) {
+  const segments = String(token || "").split(".");
+  if (segments.length !== 3 || !segments[1]) return null;
+  try {
+    const decoded = Buffer.from(segments[1], "base64url").toString("utf8");
+    const parsed = JSON.parse(decoded);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 async function verifyAdminBearerToken(req) {
   const authHeader =
     req.headers?.authorization || req.headers?.Authorization || "";
@@ -186,6 +198,16 @@ async function verifyAdminBearerToken(req) {
       ok: false,
       status: 403,
       error: "Forbidden. Account is not authorized for administrator metrics.",
+    };
+  }
+
+  // Require an AAL2 claim on the Supabase-verified JWT before releasing telemetry.
+  const payload = decodeJwtPayload(token);
+  if (payload?.aal !== "aal2") {
+    return {
+      ok: false,
+      status: 403,
+      error: "MFA verification required (AAL2).",
     };
   }
 

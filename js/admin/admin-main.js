@@ -9,7 +9,11 @@ import {
   renderLoadingState,
   sanitizeUrl,
 } from "../utils/dom.js";
-import { initAuth } from "./auth.js";
+import {
+  closeAdminAuthDialogs,
+  initAuth,
+  initMfaSecurityModal,
+} from "./auth.js";
 import {
   initInfrastructureControls,
   loadInfrastructureMetrics,
@@ -1109,14 +1113,22 @@ async function loadOverviewSummary() {
   }
 }
 
-function openConfirmModal({ title, message, onConfirm, triggerEl } = {}) {
+function openConfirmModal({
+  title,
+  message,
+  confirmLabel = "Confirm Delete",
+  onConfirm,
+  triggerEl,
+} = {}) {
   const dialog = document.getElementById("confirm-dialog");
   const titleEl = document.getElementById("confirm-dialog-title");
   const msgEl = document.getElementById("confirm-dialog-message");
+  const acceptBtn = document.getElementById("confirm-accept-btn");
   if (!dialog) return;
 
   if (titleEl) titleEl.textContent = title || "Confirm action";
   if (msgEl) msgEl.textContent = message || "This action cannot be undone.";
+  if (acceptBtn) acceptBtn.textContent = confirmLabel;
   pendingConfirmAction = onConfirm || null;
 
   openModalDialog(dialog, triggerEl);
@@ -2319,6 +2331,7 @@ function initAdminModalsAndControls() {
 
   initInboxControls(getSharedCallbacks());
   initInfrastructureControls({ showToast });
+  initMfaSecurityModal({ openConfirmModal, showToast });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -2349,6 +2362,7 @@ document.addEventListener("DOMContentLoaded", () => {
       );
     },
     onSignedOut() {
+      closeAdminAuthDialogs();
       if (adminShell) adminShell.hidden = true;
       if (authScreen) authScreen.hidden = false;
       if (adminUserEmailEl) {

@@ -274,6 +274,12 @@ export async function loadInfrastructureMetrics({
     loadInfrastructureMetrics({ forceRefresh: force, showToast });
 
   try {
+    const { data: aalData } =
+      await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aalData?.currentLevel !== "aal2") {
+      await supabase.auth.refreshSession();
+    }
+
     const {
       data: { session },
     } = await supabase.auth.getSession();

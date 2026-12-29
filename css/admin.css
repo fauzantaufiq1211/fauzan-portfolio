@@ -117,6 +117,158 @@ body.admin-body {
   text-decoration: underline;
 }
 
+.form-status--info {
+  background-color: var(--color-canvas-light);
+  border-color: var(--color-border-control-light);
+  color: var(--color-ink-primary);
+}
+
+.mfa-code-input {
+  font-family: var(--font-mono);
+  font-size: 1.5rem;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.35em;
+  text-align: center;
+  min-height: 48px;
+}
+
+.mfa-setup-loading {
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  background-color: var(--color-canvas-light);
+}
+
+.mfa-qr-section {
+  display: flex;
+  justify-content: center;
+}
+
+.mfa-qr-frame {
+  width: 200px;
+  height: 200px;
+  padding: 12px;
+  background-color: var(--color-surface-white);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mfa-qr-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mfa-secret-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.mfa-secret-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mfa-secret-code {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-canvas-light);
+  color: var(--color-ink-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-body-sm);
+  line-height: 1.4;
+  word-break: break-all;
+  user-select: all;
+}
+
+.mfa-copy-btn {
+  flex-shrink: 0;
+  min-height: var(--tap-target-min);
+}
+
+.mfa-security-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.mfa-section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.mfa-factor-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.mfa-factor-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  background-color: var(--color-canvas-light);
+}
+
+.mfa-factor-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mfa-guard-note {
+  margin-top: var(--space-3);
+  color: var(--color-ink-secondary);
+}
+
+.mfa-enroll-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface-white);
+}
+
+.mfa-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Destructive outline button maintains 6.54:1 contrast (#b3261e on #ffffff) in light modals. */
+.btn-danger-outline {
+  background-color: var(--color-surface-white);
+  color: var(--color-status-error);
+  border-color: var(--color-status-error);
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background-color: var(--color-status-error-bg);
+  color: var(--color-status-error);
+  border-color: var(--color-status-error);
+}
+
 .admin-shell {
   min-height: 100dvh;
   display: flex;
@@ -189,7 +341,7 @@ body.admin-body {
   font-weight: var(--weight-medium);
   color: var(--color-ink-on-dark-muted);
   white-space: nowrap;
-  max-width: 16rem;
+  max-width: 13.5rem;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -1378,10 +1530,7 @@ button.stat-panel:hover {
   .infra-grid {
     grid-template-columns: 1fr;
   }
-}
 
-/* Collapse admin topbar account actions and data table into mobile patterns below 768px. */
-@media (max-width: 768px) {
   .admin-account-toggle {
     display: inline-flex;
     align-items: center;
@@ -1424,6 +1573,18 @@ button.stat-panel:hover {
     padding-inline: 2px;
     padding-bottom: var(--space-1);
     color: var(--color-ink-on-dark-muted);
+  }
+}
+
+/* Collapse admin data tables and record actions into stacked mobile layouts below 768px. */
+@media (max-width: 768px) {
+  .mfa-secret-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mfa-copy-btn {
+    width: 100%;
   }
 
   .admin-table thead {

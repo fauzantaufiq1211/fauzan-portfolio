@@ -33,6 +33,19 @@ export function getPublicStorageUrl(bucket, objectPath) {
   return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${cleanPath}`;
 }
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Scope Supabase sessions to the active tab and disable URL token callbacks.
+const sessionAuthStorage =
+  typeof window !== "undefined" && window.sessionStorage
+    ? window.sessionStorage
+    : undefined;
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: {
+    storage: sessionAuthStorage,
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: false,
+  },
+});
 export const supabaseClient = supabase;
 export default supabase;
