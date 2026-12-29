@@ -39,7 +39,7 @@ function getCookieDomainCandidates() {
   return Array.from(candidates);
 }
 
-// Loads gtag.js strictly on demand without inline scripts so CSP script-src stays locked.
+// Loads gtag.js on demand without inline scripts and ignores ad-blocker script load errors.
 export function loadGoogleAnalytics() {
   window[GA_DISABLE_KEY] = false;
   window.dataLayer = window.dataLayer || [];
@@ -55,6 +55,7 @@ export function loadGoogleAnalytics() {
     script.id = GA_SCRIPT_ID;
     script.async = true;
     script.src = GA_SCRIPT_SRC;
+    script.onerror = () => {};
     document.head.appendChild(script);
     hasInjectedGaScript = true;
   }

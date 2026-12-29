@@ -1,9 +1,4 @@
 import { initScrollReveal } from "../utils/observer.js";
-import {
-  getCookieConsent,
-  initAnalyticsFromConsent,
-  setCookieConsent,
-} from "./analytics.js";
 import { initContactForm } from "./contact-form.js";
 import { initModals } from "./modal-lightbox.js";
 import { initPortfolio } from "./render-portfolio.js";
@@ -629,14 +624,51 @@ function initNavigation() {
   }
 }
 
-function initCookieConsentBanner(reducedMotionQuery) {
-  const initialConsent = initAnalyticsFromConsent();
+const FALLBACK_CONSENT_KEY = "ft_cookie_consent";
+
+function createFallbackConsentApi() {
+  return {
+    getCookieConsent() {
+      try {
+        const value = window.localStorage.getItem(FALLBACK_CONSENT_KEY);
+        return value === "accepted" || value === "declined" ? value : null;
+      } catch {
+        return null;
+      }
+    },
+    setCookieConsent(status) {
+      const normalized = status === "accepted" ? "accepted" : "declined";
+      try {
+        window.localStorage.setItem(FALLBACK_CONSENT_KEY, normalized);
+      } catch {
+        // Ignore storage errors when blocked by browser privacy settings.
+      }
+      return normalized;
+    },
+  };
+}
+
+// Dynamically import consent logic so ad-blockers can never abort the main module graph.
+async function initCookieConsentUi(reducedMotionQuery) {
   const banner = document.getElementById("cookie-banner");
   const titleEl = document.getElementById("cookie-banner-title");
   const statusEl = document.getElementById("cookie-banner-status");
   const acceptBtn = document.getElementById("cookie-accept-btn");
   const declineBtn = document.getElementById("cookie-decline-btn");
   const preferencesBtn = document.getElementById("open-cookie-preferences");
+
+  let consentApi = null;
+  let loadedModule = false;
+  let initialConsent = null;
+
+  try {
+    consentApi = await import("./privacy-consent.js");
+    loadedModule = true;
+    initialConsent = consentApi.initAnalyticsFromConsent();
+  } catch {
+    consentApi = createFallbackConsentApi();
+    initialConsent = consentApi.getCookieConsent();
+  }
 
   if (!banner) return;
 
@@ -645,7 +677,7 @@ function initCookieConsentBanner(reducedMotionQuery) {
 
   function syncConsentStatusBadge(showStatus) {
     if (!statusEl) return;
-    const consent = getCookieConsent();
+    const consent = consentApi.getCookieConsent();
     if (!showStatus || !consent) {
       statusEl.hidden = true;
       statusEl.textContent = "";
@@ -700,12 +732,12 @@ function initCookieConsentBanner(reducedMotionQuery) {
   }
 
   acceptBtn?.addEventListener("click", () => {
-    setCookieConsent("accepted");
+    consentApi.setCookieConsent("accepted");
     closeBanner({ restoreFocus: Boolean(lastTriggerEl) });
   });
 
   declineBtn?.addEventListener("click", () => {
-    setCookieConsent("declined");
+    consentApi.setCookieConsent("declined");
     closeBanner({ restoreFocus: Boolean(lastTriggerEl) });
   });
 
@@ -715,14 +747,16 @@ function initCookieConsentBanner(reducedMotionQuery) {
   });
 
   banner.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && getCookieConsent() !== null) {
+    if (event.key === "Escape" && consentApi.getCookieConsent() !== null) {
       event.preventDefault();
       closeBanner({ restoreFocus: Boolean(lastTriggerEl) });
     }
   });
 
-  if (initialConsent === null) {
+  if (loadedModule && initialConsent === null) {
     openBanner({ showStatus: false, focusBanner: false });
+  } else {
+    banner.hidden = true;
   }
 }
 
@@ -747,8 +781,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   initNavigation();
   initModals();
-  initCookieConsentBanner(reducedMotionQuery);
   initContactForm();
   initPortfolio(revealController);
   initProfile(revealController);
+  void initCookieConsentUi(reducedMotionQuery);
 });

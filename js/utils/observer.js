@@ -62,6 +62,7 @@ export function initScrollReveal(root = document, options = {}) {
     });
   }
 
+  document.documentElement.classList.add("reveal-ready");
   observeNew(root);
 
   return {
