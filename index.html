@@ -1099,6 +1099,64 @@
       <div id="legal-body" class="modal-body" data-lenis-prevent></div>
     </dialog>
 
+    <dialog
+      id="privacy-preferences-dialog"
+      class="modal-dialog privacy-dialog"
+      data-lenis-prevent
+      aria-labelledby="privacy-dialog-title"
+    >
+      <div class="modal-header">
+        <h3 id="privacy-dialog-title" class="modal-title">
+          Cookie Preferences
+        </h3>
+        <button
+          type="button"
+          class="btn btn-subtle btn-compact"
+          data-close-modal
+          aria-label="Close Cookie Preferences"
+        >
+          Close
+        </button>
+      </div>
+      <div class="modal-body privacy-dialog-body" data-lenis-prevent>
+        <p
+          id="privacy-dialog-status"
+          class="privacy-dialog-status"
+          role="status"
+        >
+          Current setting: Not set (analytics off)
+        </p>
+        <p class="text-body-sm text-secondary privacy-dialog-copy">
+          Google Analytics 4 is optional and stays disabled unless you accept
+          it. Essential storage keeps your preference and site caches working.
+          Read the
+          <button
+            type="button"
+            id="privacy-dialog-policy-btn"
+            class="privacy-policy-link"
+          >
+            Privacy Policy</button
+          >.
+        </p>
+        <div class="privacy-dialog-actions">
+          <button
+            type="button"
+            id="privacy-decline-btn"
+            class="btn btn-secondary"
+          >
+            Essential Only
+          </button>
+          <button
+            type="button"
+            id="privacy-accept-btn"
+            class="btn btn-primary"
+          >
+            Accept Analytics
+          </button>
+        </div>
+      </div>
+    </dialog>
+
     <aside
       id="cookie-banner"
       class="cookie-banner"
@@ -1109,14 +1167,9 @@
       hidden
     >
       <div class="cookie-banner-header">
-        <h2 id="cookie-banner-title" class="cookie-banner-title" tabindex="-1">
+        <h2 id="cookie-banner-title" class="cookie-banner-title">
           Cookie preferences
         </h2>
-        <span
-          id="cookie-banner-status"
-          class="cookie-banner-status"
-          hidden
-        ></span>
       </div>
       <p id="cookie-banner-desc" class="cookie-banner-desc">
         This site uses optional Google Analytics cookies to understand general

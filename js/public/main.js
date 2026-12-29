@@ -1,6 +1,7 @@
+import { closeModalDialog, openModalDialog } from "../utils/dom.js";
 import { initScrollReveal } from "../utils/observer.js";
 import { initContactForm } from "./contact-form.js";
-import { initModals } from "./modal-lightbox.js";
+import { initModals, openLegalModal } from "./modal-lightbox.js";
 import { initPortfolio } from "./render-portfolio.js";
 import { initProfile } from "./render-profile.js";
 
@@ -651,11 +652,14 @@ function createFallbackConsentApi() {
 // Dynamically import consent logic so ad-blockers can never abort the main module graph.
 async function initCookieConsentUi(reducedMotionQuery) {
   const banner = document.getElementById("cookie-banner");
-  const titleEl = document.getElementById("cookie-banner-title");
-  const statusEl = document.getElementById("cookie-banner-status");
   const acceptBtn = document.getElementById("cookie-accept-btn");
   const declineBtn = document.getElementById("cookie-decline-btn");
   const preferencesBtn = document.getElementById("open-cookie-preferences");
+  const prefsDialog = document.getElementById("privacy-preferences-dialog");
+  const prefsStatusEl = document.getElementById("privacy-dialog-status");
+  const prefsPolicyBtn = document.getElementById("privacy-dialog-policy-btn");
+  const prefsAcceptBtn = document.getElementById("privacy-accept-btn");
+  const prefsDeclineBtn = document.getElementById("privacy-decline-btn");
 
   let consentApi = null;
   let loadedModule = false;
@@ -670,30 +674,25 @@ async function initCookieConsentUi(reducedMotionQuery) {
     initialConsent = consentApi.getCookieConsent();
   }
 
-  if (!banner) return;
-
   let hideTimerId = 0;
-  let lastTriggerEl = null;
 
-  function syncConsentStatusBadge(showStatus) {
-    if (!statusEl) return;
-    const consent = consentApi.getCookieConsent();
-    if (!showStatus || !consent) {
-      statusEl.hidden = true;
-      statusEl.textContent = "";
-      return;
-    }
-    statusEl.textContent =
-      consent === "accepted"
-        ? "Current setting: Analytics enabled"
-        : "Current setting: Essential only";
-    statusEl.hidden = false;
+  function formatConsentStatus(consent) {
+    if (consent === "accepted") return "Current setting: Analytics enabled";
+    if (consent === "declined") return "Current setting: Essential only";
+    return "Current setting: Not set (analytics off)";
   }
 
-  function openBanner({ showStatus = false, focusBanner = false } = {}) {
+  function syncPreferencesDialogStatus() {
+    if (!prefsStatusEl) return;
+    prefsStatusEl.textContent = formatConsentStatus(
+      consentApi.getCookieConsent(),
+    );
+  }
+
+  function openBanner() {
+    if (!banner) return;
     window.clearTimeout(hideTimerId);
     hideTimerId = 0;
-    syncConsentStatusBadge(showStatus);
 
     if (banner.hidden) {
       banner.hidden = false;
@@ -703,25 +702,16 @@ async function initCookieConsentUi(reducedMotionQuery) {
     } else {
       banner.classList.add("is-visible");
     }
-
-    if (focusBanner) {
-      window.requestAnimationFrame(() => {
-        (titleEl || declineBtn || acceptBtn)?.focus();
-      });
-    }
   }
 
-  function closeBanner({ restoreFocus = false } = {}) {
+  function closeBanner() {
+    if (!banner || banner.hidden) return;
     window.clearTimeout(hideTimerId);
     banner.classList.remove("is-visible");
 
     const finalizeHide = () => {
       hideTimerId = 0;
       banner.hidden = true;
-      if (restoreFocus && lastTriggerEl?.focus) {
-        lastTriggerEl.focus();
-        lastTriggerEl = null;
-      }
     };
 
     if (reducedMotionQuery?.matches) {
@@ -731,32 +721,62 @@ async function initCookieConsentUi(reducedMotionQuery) {
     hideTimerId = window.setTimeout(finalizeHide, 240);
   }
 
+  function applyConsentChoice(status, { fromDialog = false } = {}) {
+    consentApi.setCookieConsent(status);
+    syncPreferencesDialogStatus();
+    closeBanner();
+    if (fromDialog && prefsDialog?.open) {
+      closeModalDialog(prefsDialog);
+    }
+  }
+
   acceptBtn?.addEventListener("click", () => {
-    consentApi.setCookieConsent("accepted");
-    closeBanner({ restoreFocus: Boolean(lastTriggerEl) });
+    applyConsentChoice("accepted");
   });
 
   declineBtn?.addEventListener("click", () => {
-    consentApi.setCookieConsent("declined");
-    closeBanner({ restoreFocus: Boolean(lastTriggerEl) });
+    applyConsentChoice("declined");
+  });
+
+  prefsAcceptBtn?.addEventListener("click", () => {
+    applyConsentChoice("accepted", { fromDialog: true });
+  });
+
+  prefsDeclineBtn?.addEventListener("click", () => {
+    applyConsentChoice("declined", { fromDialog: true });
   });
 
   preferencesBtn?.addEventListener("click", () => {
-    lastTriggerEl = preferencesBtn;
-    openBanner({ showStatus: true, focusBanner: true });
+    if (!prefsDialog) return;
+    syncPreferencesDialogStatus();
+    openModalDialog(prefsDialog, preferencesBtn);
   });
 
-  banner.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && consentApi.getCookieConsent() !== null) {
-      event.preventDefault();
-      closeBanner({ restoreFocus: Boolean(lastTriggerEl) });
+  // Close the preferences modal before opening Privacy Policy so Escape traps never stack.
+  prefsPolicyBtn?.addEventListener("click", () => {
+    if (!prefsDialog?.open) {
+      openLegalModal("privacy", preferencesBtn || prefsPolicyBtn);
+      return;
+    }
+    const triggerTarget = preferencesBtn || prefsPolicyBtn;
+    closeModalDialog(prefsDialog);
+    if (prefsDialog.open) {
+      prefsDialog.addEventListener(
+        "close",
+        () => openLegalModal("privacy", triggerTarget),
+        { once: true },
+      );
+    } else {
+      openLegalModal("privacy", triggerTarget);
     }
   });
 
-  if (loadedModule && initialConsent === null) {
-    openBanner({ showStatus: false, focusBanner: false });
-  } else {
-    banner.hidden = true;
+  if (banner) {
+    if (loadedModule && initialConsent === null) {
+      openBanner();
+    } else {
+      banner.hidden = true;
+    }
   }
 }
 

@@ -1610,6 +1610,77 @@ hr.hairline {
   }
 }
 
+/* Dedicated manual privacy preferences modal opened only from footer Cookie Preferences. */
+.privacy-dialog {
+  width: min(92vw, 480px);
+}
+
+.privacy-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.privacy-dialog-status {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 6px 12px;
+  border-radius: var(--radius-chip);
+  background-color: var(--color-canvas-light);
+  border: 1px solid var(--color-border-hairline);
+  color: var(--color-ink-primary);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
+}
+
+.privacy-dialog-copy {
+  line-height: 1.55;
+}
+
+.privacy-policy-link {
+  display: inline;
+  padding: 2px 0;
+  color: var(--color-ink-primary);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--color-ink-primary);
+  transition:
+    color var(--duration-fast) ease,
+    text-decoration-color var(--duration-fast) ease;
+}
+
+.privacy-policy-link:hover,
+.privacy-policy-link:focus-visible {
+  color: var(--color-accent-primary);
+  text-decoration-color: var(--color-accent-primary);
+}
+
+.privacy-dialog-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding-top: var(--space-2);
+}
+
+.privacy-dialog-actions .btn {
+  width: 100%;
+  min-height: var(--tap-target-min);
+  padding: 0.625rem 1rem;
+  font-size: var(--text-body-sm);
+  border-radius: var(--radius-pill);
+}
+
+@media (max-width: 420px) {
+  .privacy-dialog-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Non-blocking floating opt-in GA4 cookie consent banner positioned clear of mobile bottom nav. */
 .cookie-banner {
   position: fixed;
@@ -1657,19 +1728,6 @@ hr.hairline {
   font-weight: var(--weight-semibold);
   line-height: 1.25;
   color: #ffffff;
-}
-
-.cookie-banner-status {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: var(--radius-chip);
-  background-color: var(--color-surface-dark-elevated);
-  border: 1px solid var(--color-border-control-dark);
-  color: var(--color-ink-on-dark);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-medium);
-  line-height: 1.3;
 }
 
 .cookie-banner-desc {
