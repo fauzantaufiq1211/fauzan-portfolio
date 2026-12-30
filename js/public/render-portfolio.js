@@ -63,6 +63,7 @@ const SPOTLIGHT_META = {
 
 let bentoMediaBound = false;
 let spotlightResizeObserver = null;
+let cleanupArchiveMediaListeners = null;
 let spotlightRenderToken = 0;
 let orientationCacheLoaded = false;
 const orientationRatioCache = new Map();
@@ -853,6 +854,104 @@ export function isSpotlightSection(section) {
   return LEGACY_SPOTLIGHT_IDS.has(section.id) && section.layout !== "grid";
 }
 
+export function computeAntiOrphanRows(count, maxCols) {
+  if (!Number.isFinite(count) || count <= 0) return [];
+  if (!Number.isFinite(maxCols) || maxCols <= 1) {
+    return Array.from({ length: count }, () => 1);
+  }
+  if (count <= maxCols) return [count];
+  if (count === maxCols + 1 && maxCols >= 3) {
+    return [Math.ceil(count / 2), Math.floor(count / 2)];
+  }
+
+  const rows = [];
+  let remaining = count;
+  while (remaining > 0) {
+    const take = Math.min(maxCols, remaining);
+    rows.push(take);
+    remaining -= take;
+  }
+
+  // Borrow one card from the penultimate row so desktop never ends with a single orphan.
+  if (maxCols >= 3 && rows.length >= 2 && rows[rows.length - 1] === 1) {
+    rows[rows.length - 2] -= 1;
+    rows[rows.length - 1] += 1;
+  }
+
+  return rows;
+}
+
+function getArchiveMaxCols() {
+  if (window.innerWidth >= 1360) return 5;
+  if (window.innerWidth >= 1024) return 3;
+  if (window.innerWidth >= 640) return 2;
+  return 1;
+}
+
+function syncArchiveFlexRows(gridEl) {
+  if (!gridEl || !gridEl.isConnected) return;
+  const nextCols = getArchiveMaxCols();
+  if (Number(gridEl.dataset.activeCols) === nextCols) return;
+
+  const cards = Array.from(gridEl.querySelectorAll(".archive-card")).sort(
+    (a, b) =>
+      Number(a.dataset.archiveIndex || 0) - Number(b.dataset.archiveIndex || 0),
+  );
+  if (cards.length === 0) return;
+
+  const activeEl = document.activeElement;
+  const shouldRestoreFocus = Boolean(activeEl && gridEl.contains(activeEl));
+  const rowCounts = computeAntiOrphanRows(cards.length, nextCols);
+  const rowNodes = [];
+  let offset = 0;
+
+  rowCounts.forEach((size) => {
+    const rowEl = document.createElement("div");
+    rowEl.className = "archive-flex-row";
+    cards.slice(offset, offset + size).forEach((card) => {
+      rowEl.appendChild(card);
+    });
+    offset += size;
+    rowNodes.push(rowEl);
+  });
+
+  gridEl.dataset.activeCols = String(nextCols);
+  gridEl.replaceChildren(...rowNodes);
+
+  if (shouldRestoreFocus && activeEl.isConnected) {
+    activeEl.focus({ preventScroll: true });
+  }
+}
+
+function bindArchiveRowListeners(gridEl) {
+  if (cleanupArchiveMediaListeners) {
+    cleanupArchiveMediaListeners();
+    cleanupArchiveMediaListeners = null;
+  }
+  if (!gridEl) return;
+
+  let rafId = 0;
+  const scheduleSync = () => {
+    if (rafId) return;
+    rafId = window.requestAnimationFrame(() => {
+      rafId = 0;
+      syncArchiveFlexRows(gridEl);
+    });
+  };
+
+  const queries = [
+    window.matchMedia("(min-width: 1360px)"),
+    window.matchMedia("(min-width: 1024px)"),
+    window.matchMedia("(min-width: 640px)"),
+  ];
+  queries.forEach((mq) => mq.addEventListener?.("change", scheduleSync));
+
+  cleanupArchiveMediaListeners = () => {
+    if (rafId) window.cancelAnimationFrame(rafId);
+    queries.forEach((mq) => mq.removeEventListener?.("change", scheduleSync));
+  };
+}
+
 function renderSpotlightSection(sections, container, revealController) {
   if (!container) return;
 
@@ -1036,6 +1135,10 @@ function renderArchiveSection(
   experimentalContainer,
   revealController,
 ) {
+  if (cleanupArchiveMediaListeners) {
+    cleanupArchiveMediaListeners();
+    cleanupArchiveMediaListeners = null;
+  }
   if (!container) return;
   if (experimentalContainer) experimentalContainer.innerHTML = "";
 
@@ -1192,87 +1295,94 @@ function renderArchiveSection(
       gridWorks.map((entry) => entry.work),
     );
 
-    const cardsHtml = gridWorks
-      .map(({ work }, idx) => {
-        const safeImg = sanitizeUrl(work.image_url);
-        const title = work.title || work.type || "Visual Exploration";
-        const categoryLabel = work.category || work.type || "Archive";
-        const docUrl = isDocumentUrl(work.link_url) ? work.link_url : "";
-        const externalUrl = resolveExternalActionUrl(work);
+    const cardHtmlList = gridWorks.map(({ work }, idx) => {
+      const safeImg = sanitizeUrl(work.image_url);
+      const title = work.title || work.type || "Visual Exploration";
+      const categoryLabel = work.category || work.type || "Archive";
+      const docUrl = isDocumentUrl(work.link_url) ? work.link_url : "";
+      const externalUrl = resolveExternalActionUrl(work);
 
-        let primaryActionHtml = "";
-        if (docUrl) {
-          primaryActionHtml = `
+      let primaryActionHtml = "";
+      if (docUrl) {
+        primaryActionHtml = `
+          <button
+            type="button"
+            class="btn btn-secondary btn-compact"
+            data-doc-url="${escapeHtml(sanitizeUrl(docUrl))}"
+            data-doc-title="${escapeHtml(title)}"
+          >
+            ${escapeHtml(resolveExternalActionLabel(work, docUrl) || "Open Document")}
+          </button>
+        `;
+      } else if (externalUrl) {
+        primaryActionHtml = `
+          <a
+            href="${escapeHtml(sanitizeUrl(externalUrl))}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-secondary btn-compact"
+          >
+            ${escapeHtml(resolveExternalActionLabel(work, externalUrl) || "View Project")}
+          </a>
+        `;
+      } else {
+        primaryActionHtml = `
+          <button
+            type="button"
+            class="btn btn-secondary btn-compact"
+            data-lightbox-gallery="${escapeHtml(expGalleryId)}"
+            data-lightbox-index="${idx}"
+          >
+            ${escapeHtml(work.button_text || "View Project")}
+          </button>
+        `;
+      }
+
+      return `
+        <article class="case-card archive-card reveal" data-archive-index="${idx}">
+          <div class="media-frame media-aspect-wide">
             <button
               type="button"
-              class="btn btn-secondary btn-compact"
-              data-doc-url="${escapeHtml(sanitizeUrl(docUrl))}"
-              data-doc-title="${escapeHtml(title)}"
-            >
-              ${escapeHtml(resolveExternalActionLabel(work, docUrl) || "Open Document")}
-            </button>
-          `;
-        } else if (externalUrl) {
-          primaryActionHtml = `
-            <a
-              href="${escapeHtml(sanitizeUrl(externalUrl))}"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn btn-secondary btn-compact"
-            >
-              ${escapeHtml(resolveExternalActionLabel(work, externalUrl) || "View Project")}
-            </a>
-          `;
-        } else {
-          primaryActionHtml = `
-            <button
-              type="button"
-              class="btn btn-secondary btn-compact"
+              class="media-trigger"
               data-lightbox-gallery="${escapeHtml(expGalleryId)}"
               data-lightbox-index="${idx}"
+              aria-label="Open ${escapeHtml(title)}"
             >
-              ${escapeHtml(work.button_text || "View Project")}
+              <img
+                src="${escapeHtml(safeImg)}"
+                alt="${escapeHtml(title)}"
+                loading="lazy"
+                decoding="async"
+              />
             </button>
-          `;
-        }
+          </div>
+          <div class="case-card-body">
+            <div class="spotlight-meta">
+              <span class="tag-chip">${escapeHtml(categoryLabel)}</span>
+            </div>
+            <h3 class="text-heading-sm">${escapeHtml(title)}</h3>
+            ${work.description ? `<p class="text-body-sm text-secondary">${escapeHtml(work.description)}</p>` : ""}
+            <div class="case-card-footer">
+              ${primaryActionHtml}
+            </div>
+          </div>
+        </article>
+      `;
+    });
 
-        return `
-          <article class="case-card archive-card reveal">
-            <div class="media-frame media-aspect-wide">
-              <button
-                type="button"
-                class="media-trigger"
-                data-lightbox-gallery="${escapeHtml(expGalleryId)}"
-                data-lightbox-index="${idx}"
-                aria-label="Open ${escapeHtml(title)}"
-              >
-                <img
-                  src="${escapeHtml(safeImg)}"
-                  alt="${escapeHtml(title)}"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </button>
-            </div>
-            <div class="case-card-body">
-              <div class="spotlight-meta">
-                <span class="tag-chip">${escapeHtml(categoryLabel)}</span>
-              </div>
-              <h3 class="text-heading-sm">${escapeHtml(title)}</h3>
-              ${work.description ? `<p class="text-body-sm text-secondary">${escapeHtml(work.description)}</p>` : ""}
-              <div class="case-card-footer">
-                ${primaryActionHtml}
-              </div>
-            </div>
-          </article>
-        `;
+    const initialCols = getArchiveMaxCols();
+    const initialRowCounts = computeAntiOrphanRows(
+      cardHtmlList.length,
+      initialCols,
+    );
+    let offset = 0;
+    const rowsHtml = initialRowCounts
+      .map((size) => {
+        const slice = cardHtmlList.slice(offset, offset + size).join("");
+        offset += size;
+        return `<div class="archive-flex-row">${slice}</div>`;
       })
       .join("");
-
-    const expColsWide =
-      gridWorks.length < 3
-        ? gridWorks.length
-        : Math.min(4, Math.max(3, gridWorks.length));
 
     experimentalHtml = `
       <div class="archive-experimental-block">
@@ -1280,8 +1390,8 @@ function renderArchiveSection(
           <p class="text-caption">Selected Studies &amp; Identity Systems</p>
           <h3 class="text-heading-sm">Experimental &amp; Identity Archive</h3>
         </div>
-        <div class="archive-asymmetric-grid" style="--exp-cols-wide: ${expColsWide};">
-          ${cardsHtml}
+        <div class="archive-asymmetric-grid" data-active-cols="${initialCols}">
+          ${rowsHtml}
         </div>
       </div>
     `;
@@ -1292,6 +1402,9 @@ function renderArchiveSection(
     experimentalContainer.innerHTML = experimentalHtml;
     bindPortfolioInteractions(container);
     bindPortfolioInteractions(experimentalContainer);
+    bindArchiveRowListeners(
+      experimentalContainer.querySelector(".archive-asymmetric-grid"),
+    );
     if (revealController) {
       revealController.observeNew(container);
       revealController.observeNew(experimentalContainer);
@@ -1299,6 +1412,9 @@ function renderArchiveSection(
   } else {
     container.innerHTML = `${clientHtml}${experimentalHtml}`;
     bindPortfolioInteractions(container);
+    bindArchiveRowListeners(
+      container.querySelector(".archive-asymmetric-grid"),
+    );
     if (revealController) revealController.observeNew(container);
   }
 }
