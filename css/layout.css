@@ -729,34 +729,55 @@
   min-width: 0;
 }
 
+/* Centered flex row stack pairs anti-orphan row counts with locked breakpoint track widths. */
 .archive-asymmetric-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-5);
-  align-items: stretch;
+  --archive-gap: var(--space-4);
+  --archive-track-cols: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--archive-gap, var(--space-4));
+  width: 100%;
   min-width: 0;
 }
 
-.archive-asymmetric-grid > .archive-card {
+.archive-flex-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: stretch;
+  gap: var(--archive-gap, var(--space-4));
+  width: 100%;
   min-width: 0;
-  height: 100%;
+}
+
+.archive-flex-row > .archive-card {
+  flex: 0 0
+    calc(
+      (100% - ((var(--archive-track-cols, 1) - 1) * var(--archive-gap, var(--space-4)))) /
+        var(--archive-track-cols, 1)
+    );
+  max-width: calc(
+    (100% - ((var(--archive-track-cols, 1) - 1) * var(--archive-gap, var(--space-4)))) /
+      var(--archive-track-cols, 1)
+  );
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .archive-asymmetric-grid {
+    --archive-track-cols: 2;
+  }
+}
+
+@media (min-width: 1024px) {
+  .archive-asymmetric-grid {
+    --archive-track-cols: 3;
+  }
 }
 
 @media (min-width: 1360px) {
-  /* Centered 5-column flex rows arrange 9 archive cards as 5 + 4 without enlarging card size. */
   .archive-asymmetric-grid {
-    --archive-gap: var(--space-4);
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: stretch;
-    gap: var(--archive-gap, var(--space-4));
-  }
-
-  .archive-asymmetric-grid > .archive-card {
-    flex: 0 0 calc((100% - (4 * var(--archive-gap, var(--space-4)))) / 5);
-    max-width: calc((100% - (4 * var(--archive-gap, var(--space-4)))) / 5);
-    height: auto;
+    --archive-track-cols: 5;
   }
 }
 
@@ -1004,10 +1025,6 @@
   .archive-featured-info,
   .archive-featured-gallery {
     grid-column: 1 / -1;
-  }
-
-  .archive-asymmetric-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .index-sidebar,
@@ -1398,10 +1415,6 @@
     grid-column: span 2;
     height: auto;
     aspect-ratio: 3 / 2;
-  }
-
-  .archive-asymmetric-grid {
-    grid-template-columns: 1fr;
   }
 
   .ledger-row {

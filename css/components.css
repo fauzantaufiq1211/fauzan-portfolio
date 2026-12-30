@@ -409,7 +409,6 @@ hr.hairline {
 .archive-card {
   display: flex;
   flex-direction: column;
-  height: 100%;
 }
 
 .archive-card .media-trigger:focus-visible {
