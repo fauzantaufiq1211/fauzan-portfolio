@@ -407,6 +407,8 @@ hr.hairline {
 }
 
 .archive-card {
+  display: flex;
+  flex-direction: column;
   height: 100%;
 }
 
@@ -416,6 +418,9 @@ hr.hairline {
 }
 
 .archive-card .case-card-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
   padding: var(--space-5);
   gap: var(--space-2);
 }
@@ -423,6 +428,22 @@ hr.hairline {
 .archive-card .text-heading-sm {
   font-size: clamp(1.0625rem, 1.3vw, 1.25rem);
   line-height: 1.24;
+}
+
+@media (min-width: 1360px) {
+  .archive-card .case-card-body {
+    padding: var(--space-4);
+  }
+
+  .archive-card .text-heading-sm {
+    font-size: 1.0625rem;
+    line-height: 1.25;
+  }
+
+  .archive-card .case-card-body .text-body-sm {
+    font-size: 0.875rem;
+    line-height: 1.48;
+  }
 }
 
 .case-card-footer {

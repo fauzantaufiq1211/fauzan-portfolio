@@ -709,15 +709,11 @@
   margin-top: 0;
 }
 
-/* Centered 3-column frame locks wide card width to the 4-column track while packing 9 items cleanly. */
-.archive-centered-frame {
-  --archive-gap: var(--space-5);
+.archive-experimental-block {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
   width: 100%;
-  max-width: 100%;
-  margin-inline: auto;
   min-width: 0;
 }
 
@@ -736,7 +732,7 @@
 .archive-asymmetric-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--archive-gap, var(--space-5));
+  gap: var(--space-5);
   align-items: stretch;
   min-width: 0;
 }
@@ -747,8 +743,20 @@
 }
 
 @media (min-width: 1360px) {
-  .archive-centered-frame {
-    max-width: calc(75% - (var(--archive-gap, var(--space-5)) * 0.25));
+  /* Centered 5-column flex rows arrange 9 archive cards as 5 + 4 without enlarging card size. */
+  .archive-asymmetric-grid {
+    --archive-gap: var(--space-4);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: stretch;
+    gap: var(--archive-gap, var(--space-4));
+  }
+
+  .archive-asymmetric-grid > .archive-card {
+    flex: 0 0 calc((100% - (4 * var(--archive-gap, var(--space-4)))) / 5);
+    max-width: calc((100% - (4 * var(--archive-gap, var(--space-4)))) / 5);
+    height: auto;
   }
 }
 

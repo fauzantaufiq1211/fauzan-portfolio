@@ -1270,7 +1270,7 @@ function renderArchiveSection(
       .join("");
 
     experimentalHtml = `
-      <div class="archive-experimental-block archive-centered-frame">
+      <div class="archive-experimental-block">
         <div class="archive-experimental-header reveal">
           <p class="text-caption">Selected Studies &amp; Identity Systems</p>
           <h3 class="text-heading-sm">Experimental &amp; Identity Archive</h3>
