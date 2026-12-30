@@ -709,22 +709,23 @@
   margin-top: 0;
 }
 
-/* 1:3 wide split keeps card widths identical to a 4-column grid while packing 9 items into 3x3 rows. */
-.archive-split-layout {
+/* Centered 3-column frame locks wide card width to the 4-column track while packing 9 items cleanly. */
+.archive-centered-frame {
   --archive-gap: var(--space-5);
-  display: block;
-}
-
-.archive-experimental-header {
-  position: static;
-  margin-bottom: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
   min-width: 0;
 }
 
-.archive-experimental-header-copy {
+.archive-experimental-header {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  min-width: 0;
 }
 
 .archive-featured-gallery {
@@ -746,26 +747,8 @@
 }
 
 @media (min-width: 1360px) {
-  .archive-split-layout {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--archive-gap, var(--space-5));
-    align-items: start;
-  }
-
-  .archive-experimental-header {
-    grid-column: 1 / 2;
-    position: sticky;
-    top: 96px;
-    align-self: start;
-    margin-bottom: 0;
-  }
-
-  .archive-asymmetric-grid {
-    grid-column: 2 / 5;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--archive-gap, var(--space-5));
+  .archive-centered-frame {
+    max-width: calc(75% - (var(--archive-gap, var(--space-5)) * 0.25));
   }
 }
 

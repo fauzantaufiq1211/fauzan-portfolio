@@ -1270,12 +1270,10 @@ function renderArchiveSection(
       .join("");
 
     experimentalHtml = `
-      <div class="archive-experimental-block archive-split-layout">
-        <div class="archive-experimental-header">
-          <div class="archive-experimental-header-copy reveal">
-            <p class="text-caption">Selected Studies &amp; Identity Systems</p>
-            <h3 class="text-heading-sm">Experimental &amp; Identity Archive</h3>
-          </div>
+      <div class="archive-experimental-block archive-centered-frame">
+        <div class="archive-experimental-header reveal">
+          <p class="text-caption">Selected Studies &amp; Identity Systems</p>
+          <h3 class="text-heading-sm">Experimental &amp; Identity Archive</h3>
         </div>
         <div class="archive-asymmetric-grid">
           ${cardsHtml}
