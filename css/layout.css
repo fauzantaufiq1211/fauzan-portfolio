@@ -584,12 +584,6 @@
   padding-top: var(--space-2);
 }
 
-.showcase-item-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-}
-
 .spotlight-metric-item {
   display: flex;
   flex-direction: column;
@@ -603,59 +597,57 @@
   color: var(--color-ink-on-dark);
 }
 
-/* Option B (horizontal-order 3-col masonry) is active; Option A (uniform 4:5 grid) remains ready via SPOTLIGHT_LAYOUT_MODE. */
-.spotlight-showcase--uniform {
+/* 12-column editorial bento rows pair mixed campaign orientations on crisp vertical tracks. */
+.spotlight-bento-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  min-width: 0;
+}
+
+.spotlight-bento-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-5);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--space-4);
+  width: 100%;
+  aspect-ratio: var(--row-aspect, 2.4);
   align-items: stretch;
   min-width: 0;
 }
 
-.showcase-item {
+.spotlight-bento-item {
+  position: relative;
+  grid-column: span var(--col-span, 4);
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  min-height: var(--tap-target-min);
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--radius-frame, var(--radius-card, 12px));
+  border: 1px solid #333333;
+  background-color: var(--surface-elevated);
 }
 
-.showcase-item--wide {
-  grid-column: 1 / -1;
-}
-
-.spotlight-showcase--uniform .showcase-item--solo {
-  grid-column: 1 / -1;
-  width: min(100%, 480px);
-  justify-self: center;
-}
-
-.spotlight-showcase--masonry {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
+.spotlight-bento-skeleton {
   min-width: 0;
+  height: 100%;
+  border-radius: var(--radius-frame, var(--radius-card, 12px));
+  border: 1px solid #333333;
+  background-color: var(--surface-pill);
 }
 
-.spotlight-masonry-grid {
-  display: grid;
-  grid-template-columns: repeat(var(--masonry-cols, 3), minmax(0, 1fr));
-  gap: var(--space-5);
-  align-items: start;
-  min-width: 0;
+.spotlight-bento-skeleton[data-skeleton-span="4"] {
+  grid-column: span 4;
 }
 
-.spotlight-masonry-col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  min-width: 0;
+.spotlight-bento-skeleton[data-skeleton-span="6"] {
+  grid-column: span 6;
 }
 
-.spotlight-wide-stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  width: 100%;
+.spotlight-bento-skeleton[data-skeleton-span="12"] {
+  grid-column: span 12;
 }
 
 .media-aspect-feed {
@@ -1345,17 +1337,50 @@
 
 /* Narrow mobile (< 640px): collapse remaining multi-column grids into single-column stacks. */
 @media (max-width: 639px) {
-  .spotlight-showcase--uniform {
-    grid-template-columns: 1fr;
+  .spotlight-bento-gallery {
+    gap: var(--space-3);
+    overflow-x: clip;
   }
 
-  .spotlight-showcase--uniform .showcase-item--solo {
-    width: 100%;
-    max-width: none;
+  .spotlight-bento-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    aspect-ratio: auto;
+    gap: var(--space-3);
+    overflow-x: clip;
   }
 
-  .spotlight-masonry-grid {
-    grid-template-columns: 1fr;
+  .spotlight-bento-item {
+    height: auto;
+  }
+
+  .spotlight-bento-item[data-orientation="portrait"] {
+    grid-column: span 1;
+    aspect-ratio: 4 / 5;
+  }
+
+  .spotlight-bento-item[data-orientation="portrait"][data-mobile-solo="true"] {
+    grid-column: span 2;
+    aspect-ratio: 4 / 5;
+  }
+
+  .spotlight-bento-item[data-orientation="landscape"] {
+    grid-column: span 2;
+    aspect-ratio: 3 / 2;
+  }
+
+  .spotlight-bento-skeleton,
+  .spotlight-bento-skeleton[data-skeleton-span="4"],
+  .spotlight-bento-skeleton[data-skeleton-span="6"] {
+    grid-column: span 1;
+    height: auto;
+    aspect-ratio: 4 / 5;
+  }
+
+  .spotlight-bento-skeleton[data-skeleton-span="12"] {
+    grid-column: span 2;
+    height: auto;
+    aspect-ratio: 3 / 2;
   }
 
   .archive-asymmetric-grid {

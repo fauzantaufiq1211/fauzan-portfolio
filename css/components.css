@@ -325,31 +325,46 @@ hr.hairline {
   transition: transform var(--duration-reveal) var(--ease-editorial);
 }
 
-/* Spotlight uniform cards crop from top center so portrait headlines stay visible; full uncropped media opens in Lightbox. */
-.media-frame--uniform img {
+/* Bento frames anchor full-bleed cover media inside the locked row grid track. */
+.spotlight-bento-item .media-trigger {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  padding: 0;
+}
+
+.spotlight-bento-item img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: top center;
-}
-
-/* Natural frames preserve wide banners and Option B masonry ratios without letterbox bars. */
-.media-frame--natural {
-  height: auto;
-  overflow: hidden;
-  border-radius: var(--radius-card);
-  background-color: transparent;
-}
-
-.media-frame--natural .media-trigger {
-  height: auto;
-}
-
-.media-frame--natural img {
-  width: 100%;
-  height: auto;
-  object-fit: unset;
+  object-position: center;
   display: block;
+  transition: transform var(--duration-reveal) var(--ease-editorial);
+}
+
+.spotlight-bento-item[data-orientation="portrait"] img {
+  object-position: center 30%;
+}
+
+.spotlight-bento-item .media-trigger:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-ink-on-dark);
+  outline-offset: -3px;
+}
+
+@media (min-width: 640px) {
+  @supports selector(:has(*)) {
+    .spotlight-bento-item:has(.media-trigger:focus-visible) {
+      outline: var(--focus-ring-width) solid var(--color-ink-on-dark);
+      outline-offset: var(--focus-ring-offset);
+    }
+
+    .spotlight-bento-item:has(.media-trigger:focus-visible)
+      .media-trigger:focus-visible {
+      outline-color: transparent;
+    }
+  }
 }
 
 .case-card {
@@ -377,8 +392,8 @@ hr.hairline {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .showcase-item .media-frame:hover img,
-  .showcase-item .media-trigger:focus-visible img {
+  .spotlight-bento-item:hover img,
+  .spotlight-bento-item .media-trigger:focus-visible img {
     transform: scale(1.03);
   }
 }
@@ -1596,7 +1611,8 @@ hr.hairline {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .skeleton-block {
+  .skeleton-block,
+  .spotlight-bento-skeleton {
     animation: skeleton-fade 1.6s ease-in-out infinite alternate;
   }
 

@@ -16,8 +16,12 @@ import {
 
 const PORTFOLIO_CACHE_KEY = "ft_portfolio_sections_v2";
 const PORTFOLIO_CACHE_VERSION_KEY = "ft_portfolio_cache_ver";
+const SPOTLIGHT_ORIENTATION_CACHE_KEY = "ft_spotlight_orientations_v1";
+const SPOTLIGHT_ORIENTATION_CACHE_MAX = 200;
 const INITIAL_SPOTLIGHT_LIMIT = 6;
-const SPOTLIGHT_LAYOUT_MODE = "masonry"; // "uniform" (Option A) or "masonry" (Option B)
+const SPOTLIGHT_LANDSCAPE_THRESHOLD = 1.08;
+const SPOTLIGHT_TALL_PORTRAIT_THRESHOLD = 0.72;
+const SPOTLIGHT_PROBE_TIMEOUT_MS = 1200;
 const LEGACY_SPOTLIGHT_IDS = new Set([
   "brandoctors-2",
   "brandoctors",
@@ -57,7 +61,12 @@ const SPOTLIGHT_META = {
   },
 };
 
-let masonryMediaBound = false;
+let bentoMediaBound = false;
+let spotlightResizeObserver = null;
+let spotlightRenderToken = 0;
+let orientationCacheLoaded = false;
+const orientationRatioCache = new Map();
+const bentoGalleryState = new WeakMap();
 let memoryPortfolioCache = null;
 let memoryPortfolioCacheVersion = null;
 
@@ -69,53 +78,440 @@ function readPortfolioCacheVersion() {
   }
 }
 
-function getMasonryColumnCount(maxCols) {
-  const cap = Math.max(1, Number(maxCols) || 3);
-  if (window.innerWidth >= 1024) return Math.min(cap, 3);
-  if (window.innerWidth >= 640) return Math.min(cap, 2);
-  return 1;
+function normalizeOrientationCacheKey(rawUrl) {
+  const safe = sanitizeUrl(rawUrl);
+  if (!safe) return "";
+  try {
+    const parsed = new URL(safe, window.location.origin);
+    return `${parsed.origin}${parsed.pathname}`;
+  } catch {
+    return safe.split(/[?#]/)[0];
+  }
 }
 
-// Re-buckets existing masonry cards round-robin across 3/2/1 columns on breakpoint changes without re-fetching data.
-function syncSpotlightMasonryColumns(scope = document) {
-  scope.querySelectorAll(".spotlight-masonry-grid").forEach((grid) => {
-    const maxCols = Number(grid.dataset.maxCols) || 3;
-    const targetCols = getMasonryColumnCount(maxCols);
-    if (Number(grid.dataset.activeCols) === targetCols) return;
+function hydrateOrientationCache() {
+  if (orientationCacheLoaded) return;
+  orientationCacheLoaded = true;
+  try {
+    const raw = sessionStorage.getItem(SPOTLIGHT_ORIENTATION_CACHE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return;
+    Object.entries(parsed).forEach(([key, val]) => {
+      const ratio = Number(val);
+      if (key && Number.isFinite(ratio) && ratio > 0) {
+        orientationRatioCache.set(key, ratio);
+      }
+    });
+  } catch {
+    // Ignore storage access errors in restricted browsing modes.
+  }
+}
 
-    const cards = Array.from(grid.querySelectorAll(".showcase-item")).sort(
-      (a, b) =>
-        Number(a.dataset.masonryOrder || 0) -
-        Number(b.dataset.masonryOrder || 0),
+function persistOrientationCache() {
+  try {
+    const entries = Array.from(orientationRatioCache.entries()).slice(
+      -SPOTLIGHT_ORIENTATION_CACHE_MAX,
     );
-    if (cards.length === 0) return;
+    sessionStorage.setItem(
+      SPOTLIGHT_ORIENTATION_CACHE_KEY,
+      JSON.stringify(Object.fromEntries(entries)),
+    );
+  } catch {
+    // Ignore storage quota errors.
+  }
+}
 
-    const cols = Array.from({ length: targetCols }, () => {
-      const col = document.createElement("div");
-      col.className = "spotlight-masonry-col";
-      return col;
-    });
+function buildOrientationMetrics(ratio) {
+  if (!Number.isFinite(ratio) || ratio <= 0) {
+    return { orientation: "portrait", isTall: false, ratio: null };
+  }
+  const rounded = Number(ratio.toFixed(3));
+  return {
+    orientation:
+      rounded > SPOTLIGHT_LANDSCAPE_THRESHOLD ? "landscape" : "portrait",
+    isTall: rounded < SPOTLIGHT_TALL_PORTRAIT_THRESHOLD,
+    ratio: rounded,
+  };
+}
 
-    cards.forEach((card, idx) => {
-      cols[idx % targetCols].appendChild(card);
-    });
+function getCachedImageMetrics(rawUrl) {
+  hydrateOrientationCache();
+  const key = normalizeOrientationCacheKey(rawUrl);
+  if (!key || !orientationRatioCache.has(key)) return null;
+  return buildOrientationMetrics(orientationRatioCache.get(key));
+}
 
-    grid.replaceChildren(...cols);
-    grid.dataset.activeCols = String(targetCols);
-    grid.style.setProperty("--masonry-cols", String(targetCols));
+function setCachedImageMetrics(rawUrl, ratio) {
+  hydrateOrientationCache();
+  const key = normalizeOrientationCacheKey(rawUrl);
+  if (!key || !Number.isFinite(ratio) || ratio <= 0) return;
+  const rounded = Number(ratio.toFixed(3));
+  if (orientationRatioCache.get(key) === rounded) return;
+  orientationRatioCache.set(key, rounded);
+  persistOrientationCache();
+}
+
+function probeImageMetrics(rawUrl, timeoutMs = SPOTLIGHT_PROBE_TIMEOUT_MS) {
+  const safeUrl = sanitizeUrl(rawUrl);
+  if (!safeUrl) {
+    return Promise.resolve({ orientation: "portrait", isTall: false, ratio: null });
+  }
+
+  const cached = getCachedImageMetrics(safeUrl);
+  if (cached) {
+    return Promise.resolve(cached);
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const probe = new Image();
+    probe.decoding = "async";
+
+    const finish = (metrics) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timerId);
+      probe.onload = null;
+      probe.onerror = null;
+      resolve(metrics);
+    };
+
+    const timerId = window.setTimeout(() => {
+      // Leave timeouts uncached so a later load can persist the real ratio without reshuffling.
+      finish({ orientation: "portrait", isTall: false, ratio: null });
+    }, timeoutMs);
+
+    const resolveLoaded = () => {
+      if (probe.naturalWidth > 0 && probe.naturalHeight > 0) {
+        const ratio = probe.naturalWidth / probe.naturalHeight;
+        setCachedImageMetrics(safeUrl, ratio);
+        finish(buildOrientationMetrics(ratio));
+      } else {
+        finish({ orientation: "portrait", isTall: false, ratio: null });
+      }
+    };
+
+    probe.onload = resolveLoaded;
+    probe.onerror = () =>
+      finish({ orientation: "portrait", isTall: false, ratio: null });
+    probe.src = safeUrl;
+
+    if (probe.complete && probe.naturalWidth > 0 && probe.naturalHeight > 0) {
+      resolveLoaded();
+    }
   });
 }
 
-function bindMasonryMediaQueries() {
-  if (masonryMediaBound) return;
-  masonryMediaBound = true;
-  const onBreakpointChange = () => syncSpotlightMasonryColumns(document);
-  window
-    .matchMedia("(min-width: 1024px)")
-    .addEventListener?.("change", onBreakpointChange);
+function packBentoRows(items, isMobile) {
+  if (!items || items.length === 0) return [];
+
+  const portraits = items.filter((item) => item.orientation !== "landscape");
+  const landscapes = items.filter((item) => item.orientation === "landscape");
+
+  if (isMobile) {
+    const cells = [];
+    portraits.forEach((item, idx) => {
+      const isTrailingSolo =
+        portraits.length % 2 === 1 && idx === portraits.length - 1;
+      cells.push({
+        item,
+        span: isTrailingSolo ? 2 : 1,
+        mobileSolo: isTrailingSolo,
+      });
+    });
+    landscapes.forEach((item) => {
+      cells.push({ item, span: 2, mobileSolo: false });
+    });
+    return [{ rowAspect: 2.4, cells }];
+  }
+
+  if (items.length === 1) {
+    const solo = items[0];
+    return [
+      {
+        rowAspect:
+          solo.orientation === "landscape" ? 1.6 : solo.isTall ? 0.85 : 1.0,
+        cells: [{ item: solo, span: 12, mobileSolo: false }],
+      },
+    ];
+  }
+
+  const pQueue = portraits.slice();
+  const lQueue = landscapes.slice();
+  const rows = [];
+  let mixedRowCount = 0;
+
+  while (pQueue.length > 0 && lQueue.length > 0) {
+    if (pQueue.length === 2 && lQueue.length === 1) {
+      const p1 = pQueue.shift();
+      const p2 = pQueue.shift();
+      const l1 = lQueue.shift();
+      rows.push({
+        rowAspect: p1.isTall && p2.isTall ? 2.95 : 3.2,
+        cells: [
+          { item: p1, span: 3, mobileSolo: false },
+          { item: p2, span: 3, mobileSolo: false },
+          { item: l1, span: 6, mobileSolo: false },
+        ],
+      });
+      continue;
+    }
+
+    if (pQueue.length === 1 && lQueue.length === 2) {
+      rows.push({
+        rowAspect: 3.6,
+        cells: [
+          { item: pQueue.shift(), span: 2, mobileSolo: false },
+          { item: lQueue.shift(), span: 5, mobileSolo: false },
+          { item: lQueue.shift(), span: 5, mobileSolo: false },
+        ],
+      });
+      continue;
+    }
+
+    const portrait = pQueue.shift();
+    const landscape = lQueue.shift();
+    mixedRowCount += 1;
+
+    // Alternate P + L and L + P across mixed rows and relax aspect slightly for 9:16 stories.
+    const cells =
+      mixedRowCount % 2 === 1
+        ? [
+            { item: portrait, span: 4, mobileSolo: false },
+            { item: landscape, span: 8, mobileSolo: false },
+          ]
+        : [
+            { item: landscape, span: 8, mobileSolo: false },
+            { item: portrait, span: 4, mobileSolo: false },
+          ];
+
+    rows.push({ rowAspect: portrait.isTall ? 2.25 : 2.4, cells });
+  }
+
+  while (pQueue.length >= 3 && pQueue.length !== 4) {
+    const trio = [pQueue.shift(), pQueue.shift(), pQueue.shift()];
+    const allTall = trio.every((entry) => entry.isTall);
+    rows.push({
+      rowAspect: allTall ? 2.1 : 2.4,
+      cells: trio.map((item) => ({ item, span: 4, mobileSolo: false })),
+    });
+  }
+
+  while (pQueue.length >= 2) {
+    const pair = [pQueue.shift(), pQueue.shift()];
+    const allTall = pair.every((entry) => entry.isTall);
+    rows.push({
+      rowAspect: allTall ? 1.45 : 1.6,
+      cells: pair.map((item) => ({ item, span: 6, mobileSolo: false })),
+    });
+  }
+
+  while (lQueue.length >= 2) {
+    if (lQueue.length === 3) {
+      rows.push({
+        rowAspect: 4.5,
+        cells: [
+          { item: lQueue.shift(), span: 4, mobileSolo: false },
+          { item: lQueue.shift(), span: 4, mobileSolo: false },
+          { item: lQueue.shift(), span: 4, mobileSolo: false },
+        ],
+      });
+      continue;
+    }
+
+    rows.push({
+      rowAspect: 3.0,
+      cells: [
+        { item: lQueue.shift(), span: 6, mobileSolo: false },
+        { item: lQueue.shift(), span: 6, mobileSolo: false },
+      ],
+    });
+  }
+
+  return rows;
+}
+
+function renderBentoSkeletonHtml(itemCount) {
+  if (!itemCount || itemCount <= 0) return "";
+
+  const rowSpecs =
+    itemCount >= 5
+      ? [
+          [4, 4, 4],
+          [4, 4, 4],
+        ]
+      : itemCount === 4
+        ? [
+            [6, 6],
+            [6, 6],
+          ]
+        : itemCount === 3
+          ? [[4, 4, 4]]
+          : itemCount === 2
+            ? [[6, 6]]
+            : [[12]];
+
+  const rowsHtml = rowSpecs
+    .map(
+      (spans) => `
+        <div class="spotlight-bento-row spotlight-bento-row--skeleton" aria-hidden="true">
+          ${spans
+            .map(
+              (span) =>
+                `<div class="spotlight-bento-skeleton" data-skeleton-span="${span}"></div>`,
+            )
+            .join("")}
+        </div>
+      `,
+    )
+    .join("");
+
+  return `<span class="sr-only">Loading campaign gallery visuals</span>${rowsHtml}`;
+}
+
+function packSpotlightBentoGallery(gallery) {
+  const state = bentoGalleryState.get(gallery);
+  if (!state || state.items.length === 0) return;
+
+  const isMobile = window.innerWidth < 640;
+  const rows = packBentoRows(state.items, isMobile);
+  const mode = isMobile ? "mobile" : "bento";
+  const signature = `${mode}|${rows
+    .map(
+      (row) =>
+        `${row.rowAspect}:${row.cells
+          .map(
+            (cell) =>
+              `${cell.item.index}:${cell.item.orientation}:${cell.item.isTall ? 1 : 0}:${cell.span}:${cell.mobileSolo ? 1 : 0}`,
+          )
+          .join(",")}`,
+    )
+    .join("/")}`;
+
+  if (state.lastSignature === signature) return;
+  state.lastSignature = signature;
+
+  const activeEl = document.activeElement;
+  const shouldRestoreFocus = Boolean(activeEl && gallery.contains(activeEl));
+
+  const rowNodes = rows.map((row) => {
+    const rowEl = document.createElement("div");
+    rowEl.className = "spotlight-bento-row";
+    rowEl.style.setProperty("--row-aspect", String(row.rowAspect));
+    row.cells.forEach(({ item, span, mobileSolo }) => {
+      item.el.dataset.orientation = item.orientation;
+      item.el.style.setProperty("--col-span", String(span));
+      if (isMobile && mobileSolo) {
+        item.el.dataset.mobileSolo = "true";
+      } else {
+        delete item.el.dataset.mobileSolo;
+      }
+      rowEl.appendChild(item.el);
+    });
+    return rowEl;
+  });
+
+  gallery.dataset.layoutMode = mode;
+  gallery.replaceChildren(...rowNodes);
+
+  if (shouldRestoreFocus && activeEl.isConnected) {
+    activeEl.focus({ preventScroll: true });
+  }
+}
+
+function schedulePackBentoGallery(gallery) {
+  const state = bentoGalleryState.get(gallery);
+  if (!state || state.rafId) return;
+
+  state.rafId = window.requestAnimationFrame(() => {
+    state.rafId = 0;
+    if (gallery.isConnected) {
+      packSpotlightBentoGallery(gallery);
+    }
+  });
+}
+
+function repackAllSpotlightGalleries(scope = document) {
+  scope.querySelectorAll(".spotlight-bento-gallery").forEach((gallery) => {
+    schedulePackBentoGallery(gallery);
+  });
+}
+
+function bindBentoBreakpointListeners() {
+  if (bentoMediaBound) return;
+  bentoMediaBound = true;
+  const onBreakpointChange = () => repackAllSpotlightGalleries(document);
   window
     .matchMedia("(min-width: 640px)")
     .addEventListener?.("change", onBreakpointChange);
+}
+
+function mountSpotlightBentoGallery(
+  galleryEl,
+  visibleWorks,
+  resolvedMetrics,
+  galleryId,
+  displayTitle,
+) {
+  if (!galleryEl || !galleryEl.isConnected) return;
+
+  const template = document.createElement("template");
+  template.innerHTML = visibleWorks
+    .map((work, galleryIndex) =>
+      renderSpotlightCard({
+        work,
+        galleryIndex,
+        galleryId,
+        displayTitle,
+        orientation: resolvedMetrics[galleryIndex]?.orientation || "portrait",
+      }),
+    )
+    .join("");
+
+  const cardEls = Array.from(
+    template.content.querySelectorAll(".spotlight-bento-item"),
+  );
+
+  const items = cardEls.map((el, idx) => {
+    const metrics = resolvedMetrics[idx] || {
+      orientation: "portrait",
+      isTall: false,
+      ratio: null,
+    };
+    const img = el.querySelector("img");
+    const safeUrl = sanitizeUrl(visibleWorks[idx]?.image_url);
+
+    // Cache late-loaded ratios for future visits without reshuffling the mounted layout.
+    if (metrics.ratio === null && img && safeUrl) {
+      img.addEventListener(
+        "load",
+        () => {
+          if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+            setCachedImageMetrics(safeUrl, img.naturalWidth / img.naturalHeight);
+          }
+        },
+        { once: true },
+      );
+    }
+
+    return {
+      el,
+      index: idx,
+      orientation: metrics.orientation,
+      isTall: Boolean(metrics.isTall),
+    };
+  });
+
+  bentoGalleryState.set(galleryEl, {
+    items,
+    rafId: 0,
+    lastSignature: "",
+  });
+  galleryEl.classList.remove("is-measuring");
+  galleryEl.removeAttribute("aria-busy");
+  packSpotlightBentoGallery(galleryEl);
+  bindPortfolioInteractions(galleryEl);
 }
 
 function isImageUrl(url) {
@@ -270,59 +666,35 @@ function resolveExternalActionLabel(work, externalUrl) {
   return "View Project";
 }
 
-function isWideArtifact(item) {
-  const descriptor = `${item.type || ""} ${item.title || ""} ${item.image_url || ""}`.toLowerCase();
-  return /banner|backdrop|giant-map|led-content|cue-card|voucher/.test(descriptor);
-}
-
 function renderSpotlightCard({
   work,
   galleryIndex,
-  masonryOrder,
   galleryId,
   displayTitle,
-  isWide,
-  isSolo,
-  isMasonry,
+  orientation = "portrait",
 }) {
   const docUrl = isDocumentUrl(work.link_url) ? work.link_url : "";
   const safeImg = sanitizeUrl(work.image_url);
   const itemLabel = work.title || work.type || `Artifact ${galleryIndex + 1}`;
-
-  const itemClass = isWide
-    ? "showcase-item showcase-item--wide"
-    : isSolo
-      ? "showcase-item showcase-item--solo"
-      : "showcase-item";
-  const frameClass =
-    isWide || isMasonry
-      ? "media-frame media-frame--natural"
-      : "media-frame media-aspect-feed media-frame--uniform";
-  const orderAttr =
-    typeof masonryOrder === "number"
-      ? ` data-masonry-order="${masonryOrder}"`
-      : "";
 
   const triggerAttrs = docUrl
     ? `data-doc-url="${escapeHtml(sanitizeUrl(docUrl))}" data-doc-title="${escapeHtml(itemLabel)}" aria-label="Open document ${escapeHtml(itemLabel)} from ${escapeHtml(displayTitle)}"`
     : `data-lightbox-gallery="${escapeHtml(galleryId)}" data-lightbox-index="${galleryIndex}" aria-label="Open ${escapeHtml(itemLabel)} from ${escapeHtml(displayTitle)}"`;
 
   return `
-    <article class="${itemClass}"${orderAttr}>
-      <div class="${frameClass}">
-        <button
-          type="button"
-          class="media-trigger"
-          ${triggerAttrs}
-        >
-          <img
-            src="${escapeHtml(safeImg)}"
-            alt="${escapeHtml(itemLabel)} for ${escapeHtml(displayTitle)}"
-            loading="lazy"
-            decoding="async"
-          />
-        </button>
-      </div>
+    <article class="spotlight-bento-item" data-item-index="${galleryIndex}" data-orientation="${escapeHtml(orientation)}">
+      <button
+        type="button"
+        class="media-trigger"
+        ${triggerAttrs}
+      >
+        <img
+          src="${escapeHtml(safeImg)}"
+          alt="${escapeHtml(itemLabel)} for ${escapeHtml(displayTitle)}"
+          loading="lazy"
+          decoding="async"
+        />
+      </button>
     </article>
   `;
 }
@@ -496,6 +868,15 @@ function renderSpotlightSection(sections, container, revealController) {
     return;
   }
 
+  if (spotlightResizeObserver) {
+    spotlightResizeObserver.disconnect();
+    spotlightResizeObserver = null;
+  }
+
+  spotlightRenderToken += 1;
+  const renderToken = spotlightRenderToken;
+  const campaignPlans = [];
+
   container.innerHTML = spotlightSections
     .map((section) => {
       const fallbackMeta = SPOTLIGHT_META[section.id] || null;
@@ -521,6 +902,21 @@ function renderSpotlightSection(sections, container, revealController) {
       buildGalleryAndRegister(galleryId, displayTitle, section.works);
 
       const visibleWorks = section.works.slice(0, INITIAL_SPOTLIGHT_LIMIT);
+      const cachedMetrics = visibleWorks.map((work) =>
+        getCachedImageMetrics(work.image_url),
+      );
+      const allCached =
+        visibleWorks.length > 0 && cachedMetrics.every(Boolean);
+
+      campaignPlans.push({
+        sectionId: section.id,
+        galleryId,
+        displayTitle,
+        visibleWorks,
+        cachedMetrics,
+        allCached,
+      });
+
       const resolvedMetrics = Array.isArray(section.metrics)
         ? section.metrics
         : (fallbackMeta?.metrics || []).map((metric) =>
@@ -547,95 +943,14 @@ function renderSpotlightSection(sections, container, revealController) {
             </dl>`
           : "";
 
-      const indexedWorks = visibleWorks.map((work, galleryIndex) => ({
-        work,
-        galleryIndex,
-        isWide: isWideArtifact(work),
-      }));
-      const standardEntries = indexedWorks.filter((entry) => !entry.isWide);
-      const wideEntries = indexedWorks.filter((entry) => entry.isWide);
-
-      const isMasonry = SPOTLIGHT_LAYOUT_MODE === "masonry";
-      const showcaseClass = isMasonry
-        ? "spotlight-showcase spotlight-showcase--masonry"
-        : "spotlight-showcase spotlight-showcase--uniform";
-
-      let showcaseContentHtml = "";
-      if (isMasonry) {
-        let masonryGridHtml = "";
-        if (standardEntries.length > 0) {
-          const maxCols = Math.min(3, standardEntries.length);
-          const colCount = getMasonryColumnCount(maxCols);
-          const buckets = Array.from({ length: colCount }, () => []);
-          standardEntries.forEach(({ work, galleryIndex }, orderIdx) => {
-            buckets[orderIdx % colCount].push(
-              renderSpotlightCard({
-                work,
-                galleryIndex,
-                masonryOrder: orderIdx,
-                galleryId,
-                displayTitle,
-                isWide: false,
-                isSolo: false,
-                isMasonry: true,
-              }),
-            );
-          });
-          const colsHtml = buckets
-            .map(
-              (colItems) =>
-                `<div class="spotlight-masonry-col">${colItems.join("")}</div>`,
-            )
-            .join("");
-          masonryGridHtml = `<div class="spotlight-masonry-grid" data-max-cols="${maxCols}" data-active-cols="${colCount}" style="--masonry-cols: ${colCount};">${colsHtml}</div>`;
-        }
-        const wideCardsHtml = wideEntries
-          .map(({ work, galleryIndex }) =>
-            renderSpotlightCard({
-              work,
-              galleryIndex,
-              galleryId,
-              displayTitle,
-              isWide: true,
-              isSolo: false,
-              isMasonry: true,
-            }),
-          )
-          .join("");
-        showcaseContentHtml = `
-          ${masonryGridHtml}
-          ${wideCardsHtml ? `<div class="spotlight-wide-stack">${wideCardsHtml}</div>` : ""}
-        `;
-      } else {
-        const hasOddStandard = standardEntries.length % 2 === 1;
-        const standardCardsHtml = standardEntries
-          .map(({ work, galleryIndex }, idx) =>
-            renderSpotlightCard({
-              work,
-              galleryIndex,
-              galleryId,
-              displayTitle,
-              isWide: false,
-              isSolo: hasOddStandard && idx === standardEntries.length - 1,
-              isMasonry: false,
-            }),
-          )
-          .join("");
-        const wideCardsHtml = wideEntries
-          .map(({ work, galleryIndex }) =>
-            renderSpotlightCard({
-              work,
-              galleryIndex,
-              galleryId,
-              displayTitle,
-              isWide: true,
-              isSolo: false,
-              isMasonry: false,
-            }),
-          )
-          .join("");
-        showcaseContentHtml = `${standardCardsHtml}${wideCardsHtml}`;
-      }
+      const needsProbe = visibleWorks.length > 0 && !allCached;
+      const galleryClasses = needsProbe
+        ? "spotlight-bento-gallery is-measuring"
+        : "spotlight-bento-gallery";
+      const galleryAttrs = needsProbe ? ' aria-busy="true"' : "";
+      const initialGalleryHtml = needsProbe
+        ? renderBentoSkeletonHtml(visibleWorks.length)
+        : "";
 
       return `
         <article class="spotlight-campaign reveal" data-campaign-id="${escapeHtml(section.id)}">
@@ -660,19 +975,58 @@ function renderSpotlightSection(sections, container, revealController) {
               </button>
             </div>
           </div>
-          <div class="${showcaseClass}" id="showcase-${escapeHtml(section.id)}">
-            ${showcaseContentHtml}
+          <div class="${galleryClasses}" id="showcase-${escapeHtml(section.id)}"${galleryAttrs}>
+            ${initialGalleryHtml}
           </div>
         </article>
       `;
     })
     .join("");
 
+  // Bind narrative gallery triggers once; each campaign grid binds its own cards on mount.
   bindPortfolioInteractions(container);
-  if (SPOTLIGHT_LAYOUT_MODE === "masonry") {
-    bindMasonryMediaQueries();
-    syncSpotlightMasonryColumns(container);
+
+  campaignPlans.forEach((plan) => {
+    if (plan.visibleWorks.length === 0) return;
+    const galleryEl = document.getElementById(`showcase-${plan.sectionId}`);
+    if (!galleryEl) return;
+
+    if (plan.allCached) {
+      mountSpotlightBentoGallery(
+        galleryEl,
+        plan.visibleWorks,
+        plan.cachedMetrics,
+        plan.galleryId,
+        plan.displayTitle,
+      );
+      return;
+    }
+
+    Promise.all(
+      plan.visibleWorks.map((work) => probeImageMetrics(work.image_url)),
+    ).then((resolvedMetrics) => {
+      if (renderToken !== spotlightRenderToken || !galleryEl.isConnected) {
+        return;
+      }
+      mountSpotlightBentoGallery(
+        galleryEl,
+        plan.visibleWorks,
+        resolvedMetrics,
+        plan.galleryId,
+        plan.displayTitle,
+      );
+    });
+  });
+
+  bindBentoBreakpointListeners();
+
+  if ("ResizeObserver" in window) {
+    spotlightResizeObserver = new ResizeObserver(() => {
+      repackAllSpotlightGalleries(container);
+    });
+    spotlightResizeObserver.observe(container);
   }
+
   if (revealController) revealController.observeNew(container);
 }
 
