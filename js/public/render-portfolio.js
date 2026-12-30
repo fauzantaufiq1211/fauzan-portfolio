@@ -1269,18 +1269,15 @@ function renderArchiveSection(
       })
       .join("");
 
-    const expColsWide =
-      gridWorks.length < 3
-        ? gridWorks.length
-        : Math.min(4, Math.max(3, gridWorks.length));
-
     experimentalHtml = `
-      <div class="archive-experimental-block">
-        <div class="archive-experimental-header reveal">
-          <p class="text-caption">Selected Studies &amp; Identity Systems</p>
-          <h3 class="text-heading-sm">Experimental &amp; Identity Archive</h3>
+      <div class="archive-experimental-block archive-split-layout">
+        <div class="archive-experimental-header">
+          <div class="archive-experimental-header-copy reveal">
+            <p class="text-caption">Selected Studies &amp; Identity Systems</p>
+            <h3 class="text-heading-sm">Experimental &amp; Identity Archive</h3>
+          </div>
         </div>
-        <div class="archive-asymmetric-grid" style="--exp-cols-wide: ${expColsWide};">
+        <div class="archive-asymmetric-grid">
           ${cardsHtml}
         </div>
       </div>

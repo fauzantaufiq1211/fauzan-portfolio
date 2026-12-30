@@ -406,6 +406,15 @@ hr.hairline {
   flex: 1;
 }
 
+.archive-card {
+  height: 100%;
+}
+
+.archive-card .media-trigger:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: -3px;
+}
+
 .archive-card .case-card-body {
   padding: var(--space-5);
   gap: var(--space-2);
